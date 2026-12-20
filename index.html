@@ -1,0 +1,987 @@
+<!DOCTYPE html>
+<html lang="si">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Smart Attendance & Leave Tracker</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', 'Nirmala UI', 'Iskoola Pota', Tahoma, Geneva, Verdana, sans-serif; background: linear-gradient(135deg, #1a237e 0%, #4a148c 100%); min-height: 100vh; padding: 10px; color: #333; }
+        .container { background: #fff; border-radius: 14px; box-shadow: 0 12px 35px rgba(0,0,0,0.25); max-width: 1250px; width: 100%; margin: 0 auto; overflow: hidden; }
+        
+        /* HEADER */
+        .header { background: linear-gradient(135deg, #4a148c 0%, #6a1b9a 100%); color: #fff; padding: 18px 15px 22px; text-align: center; position: relative; }
+        .header-top-bar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+        .role-badge { background: rgba(255,255,255,0.2); padding: 4px 12px; border-radius: 20px; font-size: 0.78em; border: 1px solid rgba(255,255,255,0.7); font-weight: bold; }
+        .header-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+        .lang-select { padding: 5px 8px; border-radius: 6px; border: 1px solid #fff; background: rgba(255,255,255,0.95); color: #4a148c; font-weight: 700; font-size: 0.8em; cursor: pointer; outline: none; }
+        .logout-btn { padding: 5px 12px; background: rgba(255,255,255,0.2); border: 1px solid #fff; color: #fff; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 0.8em; }
+        .logout-btn:hover { background: #d32f2f; border-color: #d32f2f; }
+
+        .header-brand { display: flex; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap; }
+        .school-logo-img { width: 56px; height: 56px; object-fit: contain; background: #fff; border-radius: 10px; padding: 4px; display: none; }
+        .header h1 { font-size: 1.45em; margin-bottom: 2px; }
+        .header p { opacity: 0.92; font-size: 0.88em; }
+
+        /* CONTENT & LOGIN */
+        .content { padding: 15px; }
+        .login-wrapper { display: flex; justify-content: center; align-items: center; min-height: 58vh; padding: 20px; }
+        .login-card { background: #fff; padding: 28px; border-radius: 12px; box-shadow: 0 6px 24px rgba(0,0,0,0.12); width: 100%; max-width: 400px; text-align: center; border-top: 5px solid #6a1b9a; }
+        .login-card h2 { color: #4a148c; margin-bottom: 18px; }
+
+        /* FORMS */
+        .form-group { margin-bottom: 14px; text-align: left; }
+        .form-group label { display: block; margin-bottom: 5px; font-weight: 600; font-size: 0.88em; color: #333; }
+        .form-group input, .form-group select { width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 6px; font-size: 14px; background: #fff; outline: none; }
+        .form-group input:focus, .form-group select:focus { border-color: #6a1b9a; box-shadow: 0 0 0 2px rgba(106,27,154,0.15); }
+        .form-group input[readonly] { background: #f3f3f3; color: #555; }
+
+        /* BUTTONS */
+        .btn { padding: 11px 16px; border: none; border-radius: 6px; font-size: 14px; font-weight: 600; cursor: pointer; transition: 0.2s; margin-bottom: 8px; }
+        .btn-full { width: 100%; }
+        .btn-sm { padding: 5px 10px; font-size: 0.8em; margin-bottom: 0; }
+        .btn-primary { background: linear-gradient(135deg, #7b1fa2, #4a148c); color: #fff; }
+        .btn-success { background: linear-gradient(135deg, #43a047, #2e7d32); color: #fff; }
+        .btn-danger { background: linear-gradient(135deg, #e53935, #c62828); color: #fff; }
+        .btn-warning { background: linear-gradient(135deg, #fb8c00, #ef6c00); color: #fff; }
+        .btn:hover { opacity: 0.92; transform: translateY(-1px); }
+
+        /* DASHBOARD & CARDS */
+        .info-box { background: #f3e5f5; padding: 10px 12px; border-radius: 6px; color: #4a148c; margin-bottom: 14px; font-size: 0.85em; border-left: 4px solid #8e24aa; text-align: left; }
+        .info-box.alert { background: #ffebee; color: #c62828; border-left-color: #c62828; }
+        .dash-box { padding: 20px 15px; border-radius: 12px; color: #fff; text-align: center; box-shadow: 0 6px 18px rgba(0,0,0,0.12); }
+        .dash-teachers { background: linear-gradient(135deg, #5c6bc0, #3949ab); }
+        .dash-students { background: linear-gradient(135deg, #26a69a, #00796b); }
+        .dash-absent { background: linear-gradient(135deg, #ef5350, #c62828); }
+        .dash-leaves { background: linear-gradient(135deg, #ffa726, #ef6c00); }
+        .dash-box h2 { font-size: 2.3em; margin-bottom: 4px; }
+        .dash-title { font-size: 0.92em; font-weight: 600; opacity: 0.95; }
+
+        .nav-tabs { display: flex; gap: 5px; border-bottom: 2px solid #e0e0e0; margin-bottom: 15px; flex-wrap: wrap; }
+        .nav-tab { padding: 10px 12px; border: none; background: none; cursor: pointer; font-weight: 600; color: #555; border-bottom: 3px solid transparent; font-size: 13px; flex: 1 1 auto; text-align: center; display: none; white-space: nowrap; }
+        .nav-tab.active { color: #4a148c; border-bottom-color: #4a148c; background: #f3e5f5; border-radius: 6px 6px 0 0; }
+        .tab-content { display: none; }
+
+        .card { background: #fff; padding: 18px; border-radius: 10px; margin-bottom: 18px; border: 1px solid #e8e8e8; box-shadow: 0 3px 12px rgba(0,0,0,0.03); }
+        .card h3 { color: #4a148c; margin-bottom: 12px; font-size: 1.12em; }
+        .grid-2, .grid-3, .grid-4 { display: grid; grid-template-columns: 1fr; gap: 12px; }
+        
+        .modern-table { width: 100%; border-collapse: collapse; font-size: 0.88em; text-align: left; }
+        .modern-table thead { background: #f3e5f5; color: #4a148c; }
+        .modern-table th, .modern-table td { padding: 10px; border-bottom: 1px solid #eee; }
+        .student-row { display: flex; justify-content: space-between; align-items: center; padding: 10px; border-bottom: 1px solid #eee; }
+
+        .logo-preview { width: 90px; height: 90px; object-fit: contain; border: 1px dashed #8e24aa; border-radius: 8px; padding: 6px; background: #fafafa; }
+        .chip-list { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+        .chip { background: #f3e5f5; color: #4a148c; padding: 6px 12px; border-radius: 20px; font-size: 0.85em; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; }
+        .chip button { background: none; border: none; color: #c62828; font-weight: bold; cursor: pointer; font-size: 1em; }
+
+        .footer-credit { text-align: center; padding: 15px; color: #666; font-size: 0.85em; border-top: 1px solid #eee; margin-top: 10px; font-weight: 600; }
+        .soft-green { color: #2e7d32; }
+
+        #loadingOverlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 9999; justify-content: center; align-items: center; color: #fff; font-size: 1.1em; font-weight: bold; }
+
+        @media (min-width: 768px) {
+            body { padding: 20px; }
+            .header h1 { font-size: 1.8em; }
+            .grid-2 { grid-template-columns: 1fr 1fr; }
+            .grid-3 { grid-template-columns: 1fr 1fr 1fr; }
+            .grid-4 { grid-template-columns: repeat(4, 1fr); }
+        }
+    </style>
+</head>
+<body>
+
+<div id="loadingOverlay">Processing...</div>
+
+<div class="container">
+    <div class="header">
+        <div class="header-top-bar">
+            <div class="role-badge" id="roleBadge">Not Logged In</div>
+            <div class="header-actions">
+                <select id="langSwitcher" class="lang-select" onchange="changeLanguage(this.value)">
+                    <option value="si">සිංහල</option>
+                    <option value="ta">தமிழ்</option>
+                    <option value="en">English</option>
+                </select>
+                <button class="logout-btn" id="syncBtn" style="display:none;" onclick="syncAllData()">🔄 <span data-i18n="sync">Sync</span></button>
+                <button class="logout-btn" id="logoutBtn" style="display:none;" onclick="logout()" data-i18n="logout">Logout</button>
+            </div>
+        </div>
+        <div class="header-brand">
+            <img id="headerLogoImg" class="school-logo-img" alt="School Logo">
+            <div>
+                <h1 id="headerSchoolName">Smart Attendance & Leave Tracker</h1>
+                <p id="headerSchoolSub">School Attendance, Skippers & Leave System</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- CLEAN LOGIN SCREEN -->
+    <div class="login-wrapper" id="loginScreen">
+        <div class="login-card">
+            <h2 data-i18n="login_title">පද්ධතියට පිවිසෙන්න</h2>
+            <div class="form-group">
+                <label data-i18n="username">Username / Teacher ID</label>
+                <input type="text" id="loginUserName" placeholder="Username / ID">
+            </div>
+            <div class="form-group">
+                <label data-i18n="role">Role</label>
+                <select id="loginRoleSelect">
+                    <option value="principal" data-i18n="role_principal">Principal / Admin</option>
+                    <option value="class_teacher" data-i18n="role_class_teacher">Class Teacher</option>
+                    <option value="subject_teacher" data-i18n="role_subject_teacher">Subject Teacher</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label data-i18n="password">Password</label>
+                <input type="password" id="loginPassword" placeholder="Password">
+            </div>
+            <button class="btn btn-primary btn-full" onclick="login()" data-i18n="login_btn">Login</button>
+        </div>
+    </div>
+
+    <!-- MAIN APP -->
+    <div class="content" id="appContent" style="display:none;">
+        <div class="nav-tabs">
+            <button class="nav-tab" id="tab-btn-dashboard" onclick="showTab('dashboard')">📊 <span data-i18n="tab_dashboard">Dashboard</span></button>
+            <button class="nav-tab" id="tab-btn-attendance" onclick="showTab('attendance')">📋 <span data-i18n="tab_attendance">Mark Attendance</span></button>
+            <button class="nav-tab" id="tab-btn-skippers" onclick="showTab('skippers')">⚠️ <span data-i18n="tab_skippers">Skippers Filter</span></button>
+            <button class="nav-tab" id="tab-btn-view-attendance" onclick="showTab('view-attendance')">👁️ <span data-i18n="tab_reports">View Reports</span></button>
+            <button class="nav-tab" id="tab-btn-grades" onclick="showTab('grades')">🏫 <span data-i18n="tab_grades">Grades</span></button>
+            <button class="nav-tab" id="tab-btn-students" onclick="showTab('students')">👥 <span data-i18n="tab_students">Students</span></button>
+            <button class="nav-tab" id="tab-btn-teachers" onclick="showTab('teachers')">👨‍🏫 <span data-i18n="tab_teachers">Teachers</span></button>
+            <button class="nav-tab" id="tab-btn-leave" onclick="showTab('leave')">📩 <span data-i18n="tab_leave">Leave & පොදු 35</span></button>
+            <button class="nav-tab" id="tab-btn-settings" onclick="showTab('settings')">⚙️ <span data-i18n="tab_settings">School & Sheet</span></button>
+        </div>
+
+        <!-- DASHBOARD -->
+        <div class="tab-content" id="dashboard">
+            <div class="grid-4" style="margin-bottom: 18px;">
+                <div class="dash-box dash-teachers"><h2 id="dash-teachers-count">0</h2><p class="dash-title" data-i18n="stat_teachers">මුළු ගුරුවරු</p></div>
+                <div class="dash-box dash-students"><h2 id="dash-attendance-count">0</h2><p class="dash-title" data-i18n="stat_present">අද පැමිණි සිසුන්</p></div>
+                <div class="dash-box dash-absent"><h2 id="dash-absent-count">0</h2><p class="dash-title" data-i18n="stat_absent">අද නොපැමිණි සිසුන්</p></div>
+                <div class="dash-box dash-leaves"><h2 id="dash-pending-leaves">0</h2><p class="dash-title" data-i18n="stat_pending">අනුමතියට ඇති නිවාඩු</p></div>
+            </div>
+
+            <div class="card">
+                <h3>📩 <span data-i18n="pending_leaves_title">අනුමත කිරීමට ඇති නිවාඩු ඉල්ලුම්පත්‍ර</span></h3>
+                <div style="overflow-x:auto;">
+                    <table class="modern-table">
+                        <thead><tr><th data-i18n="th_teacher_sub">ගුරුවරයා / විෂය</th><th data-i18n="th_leave_details">නිවාඩු වර්ගය / දිනය / හේතුව</th><th style="text-align:right;" data-i18n="th_action">ක්‍රියාමාර්ගය</th></tr></thead>
+                        <tbody id="adminLeaveRequestsBody"><tr><td colspan="3" style="text-align:center;">-</td></tr></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="card">
+                <h3>📊 <span data-i18n="leave_summary_title">ගුරු නිවාඩු සාරාංශය (Approved Leaves)</span></h3>
+                <div style="overflow-x:auto;">
+                    <table class="modern-table">
+                        <thead><tr><th data-i18n="th_name">නම</th><th>Casual (21)</th><th>Sick (20)</th><th>Duty</th><th>Short (Mo: 2)</th></tr></thead>
+                        <tbody id="leave-stats-body"><tr><td colspan="5" style="text-align:center;">-</td></tr></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- MARK ATTENDANCE -->
+        <div class="tab-content" id="attendance">
+            <div class="card">
+                <h3>📋 <span data-i18n="mark_att_title">පැමිණීම සලකුණු කිරීම</span></h3>
+                <div class="grid-4">
+                    <div class="form-group"><label data-i18n="date">Date</label><input type="date" id="attendanceDate"></div>
+                    <div class="form-group"><label data-i18n="grade">Grade / Class</label><select id="selectClass"></select></div>
+                    <div class="form-group"><label data-i18n="subject">Subject</label><select id="selectSubject"></select></div>
+                    <div class="form-group"><label data-i18n="period">Period</label>
+                        <select id="selectPeriod">
+                            <option value="Daily Attendance">Daily School Attendance</option>
+                            <option value="1">1</option><option value="2">2</option>
+                            <option value="3">3</option><option value="4">4</option>
+                            <option value="5">5</option><option value="6">6</option>
+                            <option value="7">7</option><option value="8">8</option>
+                        </select>
+                    </div>
+                </div>
+                <button class="btn btn-primary btn-full" onclick="loadStudentsForAttendance()" data-i18n="load_students">Load Students</button>
+                <div id="attendanceList" style="margin-top:15px;"></div>
+                <button class="btn btn-success btn-full" id="saveAttendanceBtn" style="display:none; margin-top:15px;" onclick="saveAttendance()" data-i18n="save_attendance">Save Attendance to Google Sheet</button>
+            </div>
+        </div>
+
+        <!-- SKIPPERS FILTER -->
+        <div class="tab-content" id="skippers">
+            <div class="card">
+                <h3 style="color:#c62828;">⚠️ <span data-i18n="skippers_title">පන්ති මගහරින සිසුන් (Period Skippers Filter)</span></h3>
+                <div class="info-box alert" data-i18n="skippers_info">පාසලට පැමිණ (Daily Attendance = Present), යම් විෂය කාලච්ඡේදයකදී නොපැමිණි සිසුන් මෙහි පෙන්වයි.</div>
+                <div class="grid-3">
+                    <div class="form-group"><label data-i18n="date">Date</label><input type="date" id="skipDate"></div>
+                    <div class="form-group"><label data-i18n="grade">Grade</label><select id="skipGrade"></select></div>
+                    <div class="form-group" style="display:flex; align-items:end;"><button class="btn btn-danger btn-full" onclick="filterSkippers()" data-i18n="filter_btn">Filter Skippers</button></div>
+                </div>
+                <div style="overflow-x:auto; margin-top:10px;">
+                    <table class="modern-table">
+                        <thead><tr><th>ID</th><th data-i18n="th_name">නම</th><th data-i18n="grade">Grade</th><th data-i18n="subject">Subject</th><th data-i18n="period">Period</th></tr></thead>
+                        <tbody id="skippers-body"><tr><td colspan="5" style="text-align:center;">-</td></tr></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- VIEW REPORTS -->
+        <div class="tab-content" id="view-attendance">
+            <div class="card">
+                <h3>👁️ <span data-i18n="reports_title">පැමිණීමේ වාර්තා බැලීම</span></h3>
+                <div class="grid-4">
+                    <div class="form-group"><label data-i18n="date">Date</label><input type="date" id="viewAttDate"></div>
+                    <div class="form-group"><label data-i18n="grade">Grade</label><select id="viewAttClass"></select></div>
+                    <div class="form-group"><label data-i18n="subject">Subject</label><select id="viewAttSubject"></select></div>
+                    <div class="form-group"><label data-i18n="period">Period</label>
+                        <select id="viewAttPeriod">
+                            <option value="Daily Attendance">Daily Attendance</option>
+                            <option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option>
+                            <option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option>
+                        </select>
+                    </div>
+                </div>
+                <button class="btn btn-primary btn-full" onclick="fetchAttendanceReport()" data-i18n="load_report">Load Report</button>
+                <div style="overflow-x:auto; margin-top:15px;">
+                    <table class="modern-table" id="viewAttendanceTable">
+                        <thead><tr><th>Student ID</th><th data-i18n="th_name">නම</th><th>Status</th><th>Marked By</th></tr></thead>
+                        <tbody id="viewAttendanceBody"><tr><td colspan="4" style="text-align:center;">-</td></tr></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- GRADES MANAGEMENT -->
+        <div class="tab-content" id="grades">
+            <div class="card">
+                <h3>🏫 <span data-i18n="grades_title">ශ්‍රේණි / පන්ති කළමනාකරණය (Manage Grades & Classes)</span></h3>
+                <div class="info-box" data-i18n="grades_info">ඔබේ පාසලේ ශ්‍රේණි සහ පන්ති (උදා: Grade 6-A, Grade 10-B) මෙහිදී එක් කර Google Sheet එකට backup කරන්න.</div>
+                <div class="grid-2">
+                    <div class="form-group">
+                        <label data-i18n="grade_name">Grade / Class Name</label>
+                        <input type="text" id="newGradeInput" placeholder="e.g. Grade 6-A">
+                    </div>
+                    <div class="form-group" style="display:flex; align-items:end;">
+                        <button class="btn btn-primary btn-full" onclick="addGrade()" data-i18n="add_grade_btn">Add Grade / Class</button>
+                    </div>
+                </div>
+                <div id="gradesChipList" class="chip-list"></div>
+            </div>
+        </div>
+
+        <!-- STUDENTS -->
+        <div class="tab-content" id="students">
+            <div class="card">
+                <h3>👥 <span data-i18n="add_student_title">නව ශිෂ්‍යයෙකු එක් කිරීම</span></h3>
+                <div class="grid-3">
+                    <div class="form-group"><label data-i18n="grade">Grade</label><select id="studentGrade"></select></div>
+                    <div class="form-group"><label>Student ID</label><input type="text" id="studentIdInput" placeholder="S001"></div>
+                    <div class="form-group"><label data-i18n="full_name">Full Name</label><input type="text" id="studentName" placeholder="Full Name"></div>
+                    <div class="form-group"><label data-i18n="gender">Gender</label><select id="studentGender"><option value="Male">Male</option><option value="Female">Female</option></select></div>
+                    <div class="form-group"><label data-i18n="phone">Phone</label><input type="tel" id="studentPhone" placeholder="07xxxxxxxx"></div>
+                </div>
+                <button class="btn btn-primary btn-full" onclick="addNewStudent()" data-i18n="add_student_btn">Add Student</button>
+            </div>
+            <div class="card">
+                <h3>📋 <span data-i18n="student_list_title">ශිෂ්‍ය ලේඛනය</span></h3>
+                <select id="viewStudentGrade" onchange="renderStudentList()" style="max-width:250px; padding:8px; margin-bottom:10px;"></select>
+                <div style="overflow-x:auto;">
+                    <table class="modern-table">
+                        <thead><tr><th>ID</th><th data-i18n="th_name">නම</th><th data-i18n="gender">Gender</th><th data-i18n="grade">Grade</th><th data-i18n="phone">Phone</th></tr></thead>
+                        <tbody id="studentListTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- TEACHERS & ACCOUNTS -->
+        <div class="tab-content" id="teachers">
+            <div class="card">
+                <h3>👨‍🏫 <span data-i18n="add_teacher_title">නව ගුරු ගිණුමක් සෑදීම</span></h3>
+                <div class="grid-3">
+                    <div class="form-group"><label>Teacher ID (Login Username)</label><input type="text" id="teacherId" placeholder="T001"></div>
+                    <div class="form-group"><label data-i18n="full_name">Full Name</label><input type="text" id="teacherName" placeholder="K. Perera"></div>
+                    <div class="form-group"><label data-i18n="password">Password</label><input type="text" id="teacherPassword" placeholder="pass123"></div>
+                    <div class="form-group"><label data-i18n="designation">Designation</label><input type="text" id="teacherDesignation" value="ගුරු"></div>
+                    <div class="form-group"><label data-i18n="subject">Subject</label><input type="text" id="teacherSubject" placeholder="ICT / Maths"></div>
+                    <div class="form-group"><label data-i18n="role">Role</label>
+                        <select id="teacherRole">
+                            <option value="class_teacher" data-i18n="role_class_teacher">Class Teacher</option>
+                            <option value="subject_teacher" data-i18n="role_subject_teacher">Subject Teacher</option>
+                            <option value="principal" data-i18n="role_principal">Principal / Admin</option>
+                        </select>
+                    </div>
+                </div>
+                <button class="btn btn-primary btn-full" onclick="addNewTeacher()" data-i18n="add_teacher_btn">Create Teacher Account</button>
+            </div>
+            <div class="card">
+                <h3>📋 <span data-i18n="teacher_list_title">ලියාපදිංචි ගුරු ලේඛනය</span></h3>
+                <div style="overflow-x:auto;">
+                    <table class="modern-table">
+                        <thead><tr><th>ID</th><th data-i18n="th_name">නම</th><th data-i18n="subject">Subject</th><th data-i18n="role">Role</th><th data-i18n="password">Password</th></tr></thead>
+                        <tbody id="teacherListTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- LEAVE & පොදු 35 -->
+        <div class="tab-content" id="leave">
+            <div class="card">
+                <h3>📩 <span data-i18n="leave_title">නිවාඩු ඉල්ලුම් කිරීම සහ පොදු 35</span></h3>
+                <div class="grid-3">
+                    <div class="form-group"><label>Teacher ID</label><input type="text" id="leaveTeacherId" readonly></div>
+                    <div class="form-group"><label data-i18n="th_name">නම</label><input type="text" id="leaveTeacherName" readonly></div>
+                    <div class="form-group"><label data-i18n="subject">Subject</label><input type="text" id="leaveTeacherSubject" readonly></div>
+                    <div class="form-group"><label data-i18n="date">Leave Start Date</label><input type="date" id="leaveDateInput"></div>
+                    <div class="form-group"><label data-i18n="days_count">Days Count</label><input type="number" id="leaveDaysInput" value="1" min="1"></div>
+                    <div class="form-group"><label data-i18n="leave_type">Leave Type</label>
+                        <select id="leaveTypeInput">
+                            <option value="Casual leave">Casual leave (අනියම්)</option>
+                            <option value="Sick leave">Sick leave (අසනීප)</option>
+                            <option value="Duty leave">Duty leave (රාජකාරි)</option>
+                            <option value="Short leave">Short leave (කෙටි)</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-group"><label data-i18n="reason">Reason</label><input type="text" id="leaveReasonInput" placeholder="..."></div>
+                <div class="form-group"><label data-i18n="covering_teacher">Covering Teacher</label><input type="text" id="leaveCoveringTeacher" placeholder="..."></div>
+                <button class="btn btn-primary btn-full" onclick="submitLeaveRequest()" data-i18n="submit_leave_btn">Submit Leave Request</button>
+            </div>
+
+            <div class="card">
+                <h3>📋 <span data-i18n="my_leaves_title">මගේ නිවාඩු ඉතිහාසය සහ පොදු 35 මුද්‍රණය</span></h3>
+                <div style="overflow-x:auto;">
+                    <table class="modern-table">
+                        <thead><tr><th data-i18n="date">Date</th><th data-i18n="leave_type">Type</th><th data-i18n="days_count">Days</th><th data-i18n="reason">Reason</th><th>Status</th><th style="text-align:right;">Form</th></tr></thead>
+                        <tbody id="myLeaveRequestsBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- ADMIN: SCHOOL & GOOGLE SHEET SETTINGS -->
+        <div class="tab-content" id="settings">
+            <div class="card">
+                <h3>🏫 <span data-i18n="school_cfg_title">පාසලේ විස්තර සහ LOGO (ඕනෑම පාසලකට)</span></h3>
+                <div class="grid-2">
+                    <div class="form-group">
+                        <label data-i18n="school_name">School Name</label>
+                        <input type="text" id="cfgSchoolName" placeholder="e.g. Mo/Dutugemunu National School">
+                    </div>
+                    <div class="form-group">
+                        <label data-i18n="school_sub">Address / Zone</label>
+                        <input type="text" id="cfgSchoolSub" placeholder="e.g. Buttala">
+                    </div>
+                    <div class="form-group">
+                        <label data-i18n="logo_upload">Logo File Upload (PNG/JPG)</label>
+                        <input type="file" id="cfgLogoFile" accept="image/*" onchange="handleLogoUpload(this)">
+                    </div>
+                    <div class="form-group" style="display:flex; align-items:center; gap:12px;">
+                        <img id="cfgLogoPreview" class="logo-preview" alt="Preview">
+                        <button class="btn btn-danger btn-sm" onclick="clearLogo()" data-i18n="remove_logo">Remove Logo</button>
+                    </div>
+                </div>
+                <button class="btn btn-success btn-full" onclick="saveSchoolSettings()" data-i18n="save_school_btn">Save School Details & Logo</button>
+            </div>
+
+            <div class="card">
+                <h3>📄 <span data-i18n="sheet_cfg_title">තමන්ගේ Google Account එකේ Google Sheet Backup & Sync</span></h3>
+                <div class="info-box" data-i18n="sheet_cfg_info">ඔබේ Google Account එකෙන් සාදන ලද Google Sheet එකේ Apps Script Web App URL එක මෙහි ඇතුළත් කරන්න.</div>
+                <div class="form-group">
+                    <label>Google Apps Script Web App URL</label>
+                    <input type="text" id="cfgGasUrl" placeholder="https://script.google.com/macros/s/.../exec">
+                </div>
+                <div class="grid-3">
+                    <button class="btn btn-primary" onclick="saveGasUrlFromAdmin()" data-i18n="save_url_btn">Save Sheet URL</button>
+                    <button class="btn btn-success" onclick="initGoogleSheet()" data-i18n="init_sheet_btn">Initialize Sheet Tabs</button>
+                    <button class="btn btn-warning" onclick="backupAllToSheet()" data-i18n="backup_all_btn">☁️ Backup All Data</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="footer-credit">© 2026 | Kelum Konara | Smart<span class="soft-green">Soft</span></div>
+</div>
+
+<script>
+    const i18n = {
+        si: {
+            sync: "Sync", logout: "ඉවත්වන්න", login_title: "පද්ධතියට පිවිසෙන්න", username: "පරිශීලක නාමය / ගුරු අංකය",
+            role: "භූමිකාව", role_principal: "විදුහල්පති / Admin", role_class_teacher: "පන්ති භාර ගුරු", role_subject_teacher: "විෂය භාර ගුරු",
+            password: "මුරපදය", login_btn: "ඇතුළු වන්න", tab_dashboard: "Dashboard", tab_attendance: "පැමිණීම",
+            tab_skippers: "මගහරින්නන්", tab_reports: "වාර්තා", tab_grades: "ශ්‍රේණි", tab_students: "සිසුන්",
+            tab_teachers: "ගුරුවරු", tab_leave: "නිවාඩු & පොදු 35", tab_settings: "පාසල & Sheet",
+            stat_teachers: "මුළු ගුරුවරු", stat_present: "අද පැමිණි සිසුන්", stat_absent: "අද නොපැමිණි සිසුන්", stat_pending: "අනුමතියට ඇති නිවාඩු",
+            pending_leaves_title: "අනුමත කිරීමට ඇති නිවාඩු ඉල්ලුම්පත්‍ර", th_teacher_sub: "ගුරුවරයා / විෂය", th_leave_details: "නිවාඩු වර්ගය / දිනය / හේතුව",
+            th_action: "ක්‍රියාමාර්ගය", leave_summary_title: "ගුරු නිවාඩු සාරාංශය (Approved Leaves)", th_name: "නම",
+            mark_att_title: "පැමිණීම සලකුණු කිරීම", date: "දිනය", grade: "ශ්‍රේණිය / පන්තිය", subject: "විෂය", period: "කාලච්ඡේදය",
+            load_students: "සිසුන් ලබාගන්න", save_attendance: "Google Sheet එකට Save කරන්න",
+            skippers_title: "පන්ති මගහරින සිසුන් (Period Skippers Filter)", skippers_info: "පාසලට පැමිණ (Daily Attendance = Present), යම් විෂය කාලච්ඡේදයකදී නොපැමිණි සිසුන් මෙහි පෙන්වයි.",
+            filter_btn: "Filter කරන්න", reports_title: "පැමිණීමේ වාර්තා බැලීම", load_report: "වාර්තාව ලබාගන්න",
+            grades_title: "ශ්‍රේණි / පන්ති කළමනාකරණය", grades_info: "ඔබේ පාසලේ ශ්‍රේණි සහ පන්ති (උදා: Grade 6-A) එක් කරන්න.",
+            grade_name: "ශ්‍රේණිය / පන්තියේ නම", add_grade_btn: "ශ්‍රේණිය එක් කරන්න",
+            add_student_title: "නව ශිෂ්‍යයෙකු එක් කිරීම", full_name: "සම්පූර්ණ නම", gender: "ස්ත්‍රී/පුරුෂ භාවය", phone: "දුරකථන අංකය",
+            add_student_btn: "ශිෂ්‍යයා එක් කරන්න", student_list_title: "ශිෂ්‍ය ලේඛනය",
+            add_teacher_title: "නව ගුරු ගිණුමක් සෑදීම", designation: "තනතුර", add_teacher_btn: "ගුරු ගිණුම සාදන්න", teacher_list_title: "ලියාපදිංචි ගුරු ලේඛනය",
+            leave_title: "නිවාඩු ඉල්ලුම් කිරීම සහ පොදු 35", days_count: "දින ගණන", leave_type: "නිවාඩු වර්ගය", reason: "හේතුව",
+            covering_teacher: "වැඩ ආවරණය කරන ගුරුවරයා", submit_leave_btn: "නිවාඩු ඉල්ලුම් කරන්න", my_leaves_title: "මගේ නිවාඩු ඉතිහාසය සහ පොදු 35 මුද්‍රණය",
+            school_cfg_title: "පාසලේ විස්තර සහ LOGO", school_name: "පාසලේ නම", school_sub: "ලිපිනය / කලාපය",
+            logo_upload: "Logo Upload (PNG/JPG)", remove_logo: "Logo ඉවත් කරන්න", save_school_btn: "පාසලේ විස්තර Save කරන්න",
+            sheet_cfg_title: "තමන්ගේ Google Account එකේ Google Sheet Backup & Sync",
+            sheet_cfg_info: "ඔබේ Google Account එකෙන් සාදන ලද Google Sheet එකේ Apps Script Web App URL එක මෙහි ඇතුළත් කරන්න.",
+            save_url_btn: "URL Save කරන්න", init_sheet_btn: "Sheet Tabs සකසන්න", backup_all_btn: "☁️ සියල්ල Backup කරන්න"
+        },
+        ta: {
+            sync: "ஒத்திசை", logout: "வெளியேறு", login_title: "கணினியில் உள்நுழையவும்", username: "பயனர்பெயர் / ஆசிரியர் ஐடி",
+            role: "பங்கு", role_principal: "அதிபர் / Admin", role_class_teacher: "வகுப்பு ஆசிரியர்", role_subject_teacher: "பாட ஆசிரியர்",
+            password: "கடவுச்சொல்", login_btn: "உள்நுழை", tab_dashboard: "முகப்பு", tab_attendance: "வருகை",
+            tab_skippers: "தவிர்த்தவர்கள்", tab_reports: "அறிக்கைகள்", tab_grades: "தரங்கள்", tab_students: "மாணவர்கள்",
+            tab_teachers: "ஆசிரியர்கள்", tab_leave: "விடுமுறை & பொது 35", tab_settings: "பாடசாலை & Sheet",
+            stat_teachers: "மொத்த ஆசிரியர்கள்", stat_present: "இன்று வந்த மாணவர்கள்", stat_absent: "இன்று வராத மாணவர்கள்", stat_pending: "நிலுவையிலுள்ள விடுமுறைகள்",
+            pending_leaves_title: "அங்கீகாரத்திற்கான விடுமுறை விண்ணப்பங்கள்", th_teacher_sub: "ஆசிரியர் / பாடம்", th_leave_details: "விடுமுறை வகை / திகதி / காரணம்",
+            th_action: "செயல்", leave_summary_title: "ஆசிரியர் விடுமுறைச் சுருக்கம்", th_name: "பெயர்",
+            mark_att_title: "வருகை பதிவு செய்தல்", date: "திகதி", grade: "தரம் / வகுப்பு", subject: "பாடம்", period: "பாடவேளை",
+            load_students: "மாணவர்களைப் பெறு", save_attendance: "Google Sheet-இல் சேமி",
+            skippers_title: "வகுப்பைத் தவிர்த்த மாணவர்கள்", skippers_info: "பாடசாலைக்கு வந்து குறிப்பிட்ட பாடவேளையில் இல்லாத மாணவர்கள் இங்கே காட்டப்படுவர்.",
+            filter_btn: "வடிகட்டு", reports_title: "வருகை அறிக்கைகள்", load_report: "அறிக்கையைப் பெறு",
+            grades_title: "தரங்கள் / வகுப்புகள் முகாமைத்துவம்", grades_info: "உங்கள் பாடசாலையின் தரங்களையும் வகுப்புகளையும் (எ.கா: Grade 6-A) சேர்க்கவும்.",
+            grade_name: "தரம் / வகுப்புப் பெயர்", add_grade_btn: "தரத்தைச் சேர்",
+            add_student_title: "புதிய மாணவரைச் சேர்த்தல்", full_name: "முழுப் பெயர்", gender: "பால்", phone: "தொலைபேசி இலக்கம்",
+            add_student_btn: "மாணவரைச் சேர்", student_list_title: "மாணவர் பட்டியல்",
+            add_teacher_title: "புதிய ஆசிரியர் கணக்கு உருவாக்குதல்", designation: "பதவி", add_teacher_btn: "கணக்கை உருவாக்கு", teacher_list_title: "பதிவு செய்யப்பட்ட ஆசிரியர்கள்",
+            leave_title: "விடுமுறை விண்ணப்பம் & பொது 35", days_count: "நாட்கள்", leave_type: "விடுமுறை வகை", reason: "காரணம்",
+            covering_teacher: "பதிலி ஆசிரியர்", submit_leave_btn: "விண்ணப்பிக்கவும்", my_leaves_title: "எனது விடுமுறை வரலாறு & பொது 35",
+            school_cfg_title: "பாடசாலை விபரம் & LOGO", school_name: "பாடசாலைப் பெயர்", school_sub: "முகவரி / வலயம்",
+            logo_upload: "Logo பதிவேற்றம் (PNG/JPG)", remove_logo: "Logo நீக்கு", save_school_btn: "பாடசாலை விபரத்தைச் சேமி",
+            sheet_cfg_title: "தனது Google Account Google Sheet Backup & Sync",
+            sheet_cfg_info: "உங்கள் Google Account-இல் உருவாக்கப்பட்ட Google Sheet Apps Script URL-ஐ இங்கே உள்ளிடவும்.",
+            save_url_btn: "URL சேமி", init_sheet_btn: "Sheet Tabs உருவாக்கு", backup_all_btn: "☁️ அனைத்தையும் Backup செய்"
+        },
+        en: {
+            sync: "Sync", logout: "Logout", login_title: "System Login", username: "Username / Teacher ID",
+            role: "Role", role_principal: "Principal / Admin", role_class_teacher: "Class Teacher", role_subject_teacher: "Subject Teacher",
+            password: "Password", login_btn: "Login", tab_dashboard: "Dashboard", tab_attendance: "Mark Attendance",
+            tab_skippers: "Skippers Filter", tab_reports: "View Reports", tab_grades: "Grades", tab_students: "Students",
+            tab_teachers: "Teachers", tab_leave: "Leave & Form 35", tab_settings: "School & Sheet",
+            stat_teachers: "Total Teachers", stat_present: "Today's Present", stat_absent: "Today's Absent", stat_pending: "Pending Leaves",
+            pending_leaves_title: "Pending Leave Requests", th_teacher_sub: "Teacher / Subject", th_leave_details: "Type / Date / Reason",
+            th_action: "Action", leave_summary_title: "Teacher Leave Summary (Approved)", th_name: "Name",
+            mark_att_title: "Mark Attendance", date: "Date", grade: "Grade / Class", subject: "Subject", period: "Period",
+            load_students: "Load Students", save_attendance: "Save Attendance to Google Sheet",
+            skippers_title: "Period Skippers Filter", skippers_info: "Shows students marked Present for Daily Attendance but Absent for a specific period.",
+            filter_btn: "Filter Skippers", reports_title: "View Attendance Reports", load_report: "Load Report",
+            grades_title: "Manage Grades & Classes", grades_info: "Add grades and classes (e.g. Grade 6-A) and back them up to your Google Sheet.",
+            grade_name: "Grade / Class Name", add_grade_btn: "Add Grade / Class",
+            add_student_title: "Add New Student", full_name: "Full Name", gender: "Gender", phone: "Phone Number",
+            add_student_btn: "Add Student", student_list_title: "Student List",
+            add_teacher_title: "Create Teacher Account", designation: "Designation", add_teacher_btn: "Create Teacher Account", teacher_list_title: "Registered Teachers",
+            leave_title: "Leave Request & General 35", days_count: "Days Count", leave_type: "Leave Type", reason: "Reason",
+            covering_teacher: "Covering Teacher", submit_leave_btn: "Submit Leave Request", my_leaves_title: "My Leave History & Print Form 35",
+            school_cfg_title: "School Details & LOGO", school_name: "School Name", school_sub: "Address / Zone",
+            logo_upload: "Logo Upload (PNG/JPG)", remove_logo: "Remove Logo", save_school_btn: "Save School Details & Logo",
+            sheet_cfg_title: "Personal Google Account Sheet Backup & Sync",
+            sheet_cfg_info: "Enter the Apps Script Web App URL from your own Google Sheet to back up and sync all data.",
+            save_url_btn: "Save Sheet URL", init_sheet_btn: "Initialize Sheet Tabs", backup_all_btn: "☁️ Backup All Data"
+        }
+    };
+
+    const defaultSubjects = ["Daily School Attendance", "Buddhism", "Sinhala Language", "Tamil Language", "Mathematics", "Science", "English", "History", "Geography", "Civics", "Health & PE", "Art", "Dancing", "Music", "ICT", "Commerce", "Agriculture"];
+    let currentLang = localStorage.getItem('smart_att_lang') || 'si';
+    let GAS_URL = localStorage.getItem('smart_att_gas_url') || "";
+    let schoolConfig = JSON.parse(localStorage.getItem('smart_att_school_cfg') || '{"name":"Smart Attendance & Leave Tracker","sub":"School Attendance, Skippers & Leave System","logo":""}');
+    let DB = JSON.parse(localStorage.getItem('smart_att_local_db') || '{"grades":["Grade 6","Grade 7","Grade 8","Grade 9","Grade 10","Grade 11"],"teachers":[],"students":[],"attendance":[],"leaves":[]}');
+    let currentUser = { id: "", name: "", role: "", subject: "", designation: "" };
+
+    function saveLocalDB() { localStorage.setItem('smart_att_local_db', JSON.stringify(DB)); }
+
+    function changeLanguage(lang) {
+        currentLang = lang;
+        localStorage.setItem('smart_att_lang', lang);
+        const dict = i18n[lang] || i18n.si;
+        document.querySelectorAll('[data-i18n]').forEach(el => {
+            const key = el.getAttribute('data-i18n');
+            if (dict[key]) el.innerText = dict[key];
+        });
+        document.getElementById('langSwitcher').value = lang;
+    }
+
+    window.onload = function() {
+        changeLanguage(currentLang);
+        applySchoolConfigToUI();
+        const today = new Date().toISOString().split('T')[0];
+        ['attendanceDate', 'skipDate', 'viewAttDate', 'leaveDateInput'].forEach(id => {
+            if(document.getElementById(id)) document.getElementById(id).value = today;
+        });
+        if (!Array.isArray(DB.grades) || DB.grades.length === 0) {
+            DB.grades = ["Grade 6", "Grade 7", "Grade 8", "Grade 9", "Grade 10", "Grade 11"];
+        }
+        populateDropdowns();
+        renderGradesList();
+    };
+
+    function applySchoolConfigToUI() {
+        document.getElementById('headerSchoolName').innerText = schoolConfig.name || 'Smart Attendance & Leave Tracker';
+        document.getElementById('headerSchoolSub').innerText = schoolConfig.sub || '';
+        const hLogo = document.getElementById('headerLogoImg');
+        const pLogo = document.getElementById('cfgLogoPreview');
+        if (schoolConfig.logo) {
+            hLogo.src = schoolConfig.logo; hLogo.style.display = 'block';
+            if (pLogo) pLogo.src = schoolConfig.logo;
+        } else {
+            hLogo.style.display = 'none';
+            if (pLogo) pLogo.removeAttribute('src');
+        }
+        if (document.getElementById('cfgSchoolName')) document.getElementById('cfgSchoolName').value = schoolConfig.name || '';
+        if (document.getElementById('cfgSchoolSub')) document.getElementById('cfgSchoolSub').value = schoolConfig.sub || '';
+        if (document.getElementById('cfgGasUrl')) document.getElementById('cfgGasUrl').value = GAS_URL;
+    }
+
+    function handleLogoUpload(input) {
+        const file = input.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = e => {
+            schoolConfig.logo = e.target.result;
+            document.getElementById('cfgLogoPreview').src = schoolConfig.logo;
+        };
+        reader.readAsDataURL(file);
+    }
+
+    function clearLogo() { schoolConfig.logo = ""; applySchoolConfigToUI(); }
+
+    function saveSchoolSettings() {
+        schoolConfig.name = document.getElementById('cfgSchoolName').value.trim() || 'Smart Attendance & Leave Tracker';
+        schoolConfig.sub = document.getElementById('cfgSchoolSub').value.trim();
+        localStorage.setItem('smart_att_school_cfg', JSON.stringify(schoolConfig));
+        applySchoolConfigToUI();
+        alert("Saved!");
+    }
+
+    function saveGasUrlFromAdmin() {
+        const url = document.getElementById('cfgGasUrl').value.trim();
+        if (!url) return alert("Enter Web App URL!");
+        GAS_URL = url;
+        localStorage.setItem('smart_att_gas_url', url);
+        alert("Google Sheet URL Saved!");
+    }
+
+    async function initGoogleSheet() {
+        saveGasUrlFromAdmin();
+        const res = await apiCall('initSheets');
+        if (res && res.status === 'success') {
+            alert("Google Sheet Tabs Initialized!");
+        }
+    }
+
+    async function backupAllToSheet() {
+        if (!GAS_URL) return alert("Save your Google Apps Script Web App URL first!");
+        const res = await apiCall('backupAll', { data: DB });
+        if (res && res.status === 'success') {
+            alert("All data backed up to your Google Sheet!");
+        }
+    }
+
+    function populateDropdowns() {
+        const grades = DB.grades || [];
+        ['selectClass', 'viewAttClass', 'studentGrade', 'viewStudentGrade'].forEach(id => {
+            const el = document.getElementById(id);
+            if (!el) return;
+            const prev = el.value;
+            el.innerHTML = '';
+            grades.forEach(c => el.innerHTML += `<option value="${c}">${c}</option>`);
+            if (prev && grades.includes(prev)) el.value = prev;
+        });
+        const skipG = document.getElementById('skipGrade');
+        skipG.innerHTML = '<option value="ALL">All Grades</option>';
+        grades.forEach(c => skipG.innerHTML += `<option value="${c}">${c}</option>`);
+
+        ['selectSubject', 'viewAttSubject'].forEach(id => {
+            const el = document.getElementById(id);
+            if (!el) return;
+            el.innerHTML = '';
+            defaultSubjects.forEach(s => el.innerHTML += `<option value="${s}">${s}</option>`);
+        });
+    }
+
+    function addGrade() {
+        const g = document.getElementById('newGradeInput').value.trim();
+        if (!g) return;
+        if (!DB.grades.includes(g)) {
+            DB.grades.push(g);
+            saveLocalDB();
+            populateDropdowns();
+            renderGradesList();
+            document.getElementById('newGradeInput').value = '';
+            if (GAS_URL) apiCall('addGrade', { grade: g });
+        }
+    }
+
+    function removeGrade(g) {
+        if (!confirm(`Remove ${g}?`)) return;
+        DB.grades = DB.grades.filter(x => x !== g);
+        saveLocalDB();
+        populateDropdowns();
+        renderGradesList();
+    }
+
+    function renderGradesList() {
+        const box = document.getElementById('gradesChipList');
+        if (!box) return;
+        box.innerHTML = '';
+        (DB.grades || []).forEach(g => {
+            box.innerHTML += `<span class="chip">${g} <button onclick="removeGrade('${g.replace(/'/g,"\\'")}')">×</button></span>`;
+        });
+    }
+
+    function setLoading(show) { document.getElementById('loadingOverlay').style.display = show ? 'flex' : 'none'; }
+
+    async function apiCall(action, payload = {}) {
+        if (!GAS_URL) return null;
+        setLoading(true);
+        try {
+            const res = await fetch(GAS_URL, {
+                method: 'POST',
+                headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                body: JSON.stringify({ action, ...payload })
+            });
+            const data = await res.json();
+            setLoading(false);
+            return data;
+        } catch (e) {
+            setLoading(false);
+            alert("Google Sheet Error: " + e.message);
+            return null;
+        }
+    }
+
+    async function syncAllData() {
+        if (!GAS_URL) return alert("Configure Google Sheet URL in Settings.");
+        const res = await apiCall('getAll');
+        if (res && res.status === 'success') {
+            DB = {
+                grades: (res.data.grades && res.data.grades.length) ? res.data.grades.map(x => x.grade || x) : DB.grades,
+                teachers: res.data.teachers || [],
+                students: res.data.students || [],
+                attendance: res.data.attendance || [],
+                leaves: res.data.leaves || []
+            };
+            saveLocalDB();
+            populateDropdowns();
+            renderAll();
+        }
+    }
+
+    async function login() {
+        const u = document.getElementById('loginUserName').value.trim();
+        const role = document.getElementById('loginRoleSelect').value;
+        const p = document.getElementById('loginPassword').value.trim();
+        if (!u || !p) return alert("Enter Username & Password");
+
+        if (u === 'admin' && p === 'admin123' && role === 'principal') {
+            currentUser = { id: 'ADMIN', name: 'Principal / Admin', role: 'principal', subject: 'Administration', designation: 'විදුහල්පති' };
+            if (GAS_URL) await syncAllData();
+            startApp();
+            return;
+        }
+
+        if (GAS_URL) await syncAllData();
+        const found = DB.teachers.find(t => (String(t.teacherId) === u || String(t.name) === u) && String(t.password) === p && t.role === role);
+        if (!found) return alert("Invalid Username, Password or Role!");
+        currentUser = { id: found.teacherId, name: found.name, role: found.role, subject: found.subject, designation: found.designation || 'ගුරු' };
+        startApp();
+    }
+
+    function startApp() {
+        document.getElementById('loginScreen').style.display = 'none';
+        document.getElementById('appContent').style.display = 'block';
+        document.getElementById('logoutBtn').style.display = 'inline-block';
+        document.getElementById('syncBtn').style.display = 'inline-block';
+        document.getElementById('roleBadge').innerText = `${currentUser.name} (${currentUser.role})`;
+
+        document.getElementById('leaveTeacherId').value = currentUser.id;
+        document.getElementById('leaveTeacherName').value = currentUser.name;
+        document.getElementById('leaveTeacherSubject').value = currentUser.subject;
+
+        const allTabs = ['dashboard', 'attendance', 'skippers', 'view-attendance', 'grades', 'students', 'teachers', 'leave', 'settings'];
+        allTabs.forEach(t => document.getElementById('tab-btn-' + t).style.display = 'none');
+
+        if (currentUser.role === 'principal') {
+            allTabs.forEach(t => document.getElementById('tab-btn-' + t).style.display = 'inline-block');
+            showTab('dashboard');
+        } else if (currentUser.role === 'class_teacher') {
+            ['attendance', 'skippers', 'view-attendance', 'students', 'leave'].forEach(t => document.getElementById('tab-btn-' + t).style.display = 'inline-block');
+            showTab('attendance');
+        } else {
+            ['attendance', 'view-attendance', 'leave'].forEach(t => document.getElementById('tab-btn-' + t).style.display = 'inline-block');
+            showTab('attendance');
+        }
+        applySchoolConfigToUI();
+        renderAll();
+    }
+
+    function logout() { location.reload(); }
+    function showTab(id) {
+        document.querySelectorAll('.tab-content').forEach(e => e.style.display = 'none');
+        document.querySelectorAll('.nav-tab').forEach(e => e.classList.remove('active'));
+        document.getElementById(id).style.display = 'block';
+        document.getElementById('tab-btn-' + id).classList.add('active');
+    }
+
+    function renderAll() {
+        renderDashboard();
+        renderGradesList();
+        renderTeacherList();
+        renderStudentList();
+        renderMyLeaves();
+        renderAdminLeaves();
+    }
+
+    function renderDashboard() {
+        document.getElementById('dash-teachers-count').innerText = DB.teachers.length;
+        const today = new Date().toISOString().split('T')[0];
+        let present = 0, absent = 0;
+        DB.attendance.forEach(a => {
+            if (a.date === today && a.subject === 'Daily School Attendance') {
+                if (a.status === 'Present') present++; else absent++;
+            }
+        });
+        document.getElementById('dash-attendance-count').innerText = present;
+        document.getElementById('dash-absent-count').innerText = absent;
+        document.getElementById('dash-pending-leaves').innerText = DB.leaves.filter(l => l.status === 'Pending').length;
+
+        const stats = {};
+        const yr = new Date().getFullYear().toString();
+        const mo = new Date().toISOString().slice(0,7);
+        DB.leaves.forEach(l => {
+            if (l.status !== 'Approved') return;
+            if (!stats[l.teacherId]) stats[l.teacherId] = { name: l.name, casual:0, sick:0, duty:0, short:0 };
+            const d = Number(l.days) || 1;
+            if (String(l.date).startsWith(yr)) {
+                if (l.type === 'Casual leave') stats[l.teacherId].casual += d;
+                if (l.type === 'Sick leave') stats[l.teacherId].sick += d;
+                if (l.type === 'Duty leave') stats[l.teacherId].duty += d;
+            }
+            if (String(l.date).startsWith(mo) && l.type === 'Short leave') stats[l.teacherId].short += d;
+        });
+        const tbody = document.getElementById('leave-stats-body');
+        tbody.innerHTML = Object.keys(stats).length ? '' : '<tr><td colspan="5" style="text-align:center;">-</td></tr>';
+        Object.values(stats).forEach(s => {
+            tbody.innerHTML += `<tr><td><b>${s.name}</b></td><td>${s.casual} / 21</td><td>${s.sick} / 20</td><td>${s.duty}</td><td>${s.short} / 2</td></tr>`;
+        });
+    }
+
+    async function addNewTeacher() {
+        const teacher = {
+            teacherId: document.getElementById('teacherId').value.trim(),
+            name: document.getElementById('teacherName').value.trim(),
+            password: document.getElementById('teacherPassword').value.trim(),
+            designation: document.getElementById('teacherDesignation').value.trim(),
+            subject: document.getElementById('teacherSubject').value.trim(),
+            role: document.getElementById('teacherRole').value
+        };
+        if (!teacher.teacherId || !teacher.name || !teacher.password) return alert("ID, Name & Password required!");
+        DB.teachers.push(teacher);
+        saveLocalDB();
+        renderAll();
+        if (GAS_URL) await apiCall('addTeacher', { teacher });
+        alert("Teacher Account Created!");
+    }
+    function renderTeacherList() {
+        const tbody = document.getElementById('teacherListTableBody');
+        tbody.innerHTML = '';
+        DB.teachers.forEach(t => {
+            tbody.innerHTML += `<tr><td>${t.teacherId}</td><td>${t.name}</td><td>${t.subject}</td><td>${t.role}</td><td>${t.password}</td></tr>`;
+        });
+    }
+
+    async function addNewStudent() {
+        const student = {
+            grade: document.getElementById('studentGrade').value,
+            studentId: document.getElementById('studentIdInput').value.trim(),
+            name: document.getElementById('studentName').value.trim(),
+            gender: document.getElementById('studentGender').value,
+            phone: document.getElementById('studentPhone').value.trim()
+        };
+        if (!student.studentId || !student.name) return alert("Student ID & Name required!");
+        DB.students.push(student);
+        saveLocalDB();
+        renderAll();
+        if (GAS_URL) await apiCall('addStudent', { student });
+        alert("Student Added!");
+    }
+    function renderStudentList() {
+        const g = document.getElementById('viewStudentGrade').value;
+        const tbody = document.getElementById('studentListTableBody');
+        tbody.innerHTML = '';
+        DB.students.filter(s => s.grade === g).forEach(s => {
+            tbody.innerHTML += `<tr><td>${s.studentId}</td><td>${s.name}</td><td>${s.gender}</td><td>${s.grade}</td><td>${s.phone}</td></tr>`;
+        });
+    }
+
+    function loadStudentsForAttendance() {
+        const grade = document.getElementById('selectClass').value;
+        const list = DB.students.filter(s => s.grade === grade);
+        const container = document.getElementById('attendanceList');
+        if (!list.length) { container.innerHTML = '<div class="info-box alert">No students found.</div>'; return; }
+        let html = '';
+        list.forEach(s => {
+            html += `<div class="student-row"><span><b>${s.studentId}</b> - ${s.name}</span>
+            <label><input type="checkbox" class="att-chk" data-id="${s.studentId}" data-name="${s.name}" checked> <span>Present</span></label></div>`;
+        });
+        container.innerHTML = html;
+        document.getElementById('saveAttendanceBtn').style.display = 'block';
+    }
+    async function saveAttendance() {
+        const date = document.getElementById('attendanceDate').value;
+        const grade = document.getElementById('selectClass').value;
+        const subject = document.getElementById('selectSubject').value;
+        const period = document.getElementById('selectPeriod').value;
+        const records = [];
+        document.querySelectorAll('.att-chk').forEach(chk => {
+            const rec = { date, grade, subject, period, studentId: chk.dataset.id, name: chk.dataset.name, status: chk.checked ? 'Present' : 'Absent', markedBy: currentUser.name };
+            records.push(rec);
+            DB.attendance.push(rec);
+        });
+        saveLocalDB();
+        if (GAS_URL) await apiCall('saveAttendance', { records });
+        alert("Attendance Saved!");
+        document.getElementById('attendanceList').innerHTML = '';
+        document.getElementById('saveAttendanceBtn').style.display = 'none';
+        renderDashboard();
+    }
+
+    function filterSkippers() {
+        const date = document.getElementById('skipDate').value;
+        const gradeFilter = document.getElementById('skipGrade').value;
+        const dailyPresent = {};
+        DB.attendance.forEach(a => {
+            if (a.date === date && a.subject === 'Daily School Attendance' && a.status === 'Present') {
+                dailyPresent[a.grade + '_' + a.studentId] = true;
+            }
+        });
+        const skippers = DB.attendance.filter(a => 
+            a.date === date && a.subject !== 'Daily School Attendance' && a.status === 'Absent' &&
+            dailyPresent[a.grade + '_' + a.studentId] && (gradeFilter === 'ALL' || a.grade === gradeFilter)
+        );
+        const tbody = document.getElementById('skippers-body');
+        tbody.innerHTML = skippers.length ? '' : '<tr><td colspan="5" style="text-align:center; color:#2e7d32;"><b>No skippers found!</b></td></tr>';
+        skippers.forEach(s => {
+            tbody.innerHTML += `<tr><td>${s.studentId}</td><td>${s.name}</td><td>${s.grade}</td><td style="color:#c62828;"><b>${s.subject}</b></td><td>${s.period}</td></tr>`;
+        });
+    }
+
+    function fetchAttendanceReport() {
+        const date = document.getElementById('viewAttDate').value;
+        const grade = document.getElementById('viewAttClass').value;
+        const subject = document.getElementById('viewAttSubject').value;
+        const period = document.getElementById('viewAttPeriod').value;
+        const rows = DB.attendance.filter(a => a.date === date && a.grade === grade && a.subject === subject && String(a.period) === String(period));
+        const tbody = document.getElementById('viewAttendanceBody');
+        tbody.innerHTML = rows.length ? '' : '<tr><td colspan="4" style="text-align:center;">No records found.</td></tr>';
+        rows.forEach(r => {
+            tbody.innerHTML += `<tr><td>${r.studentId}</td><td>${r.name}</td><td><b style="color:${r.status==='Present'?'#2e7d32':'#c62828'}">${r.status}</b></td><td>${r.markedBy}</td></tr>`;
+        });
+    }
+
+    async function submitLeaveRequest() {
+        const leave = {
+            id: 'LV_' + Date.now(),
+            teacherId: currentUser.id,
+            name: currentUser.name,
+            designation: currentUser.designation,
+            subject: currentUser.subject,
+            date: document.getElementById('leaveDateInput').value,
+            days: document.getElementById('leaveDaysInput').value || 1,
+            type: document.getElementById('leaveTypeInput').value,
+            reason: document.getElementById('leaveReasonInput').value.trim(),
+            covering: document.getElementById('leaveCoveringTeacher').value.trim(),
+            status: 'Pending'
+        };
+        if (!leave.date || !leave.reason) return alert("Date & Reason required!");
+        DB.leaves.push(leave);
+        saveLocalDB();
+        renderAll();
+        if (GAS_URL) await apiCall('addLeave', { leave });
+        alert("Leave Request Submitted!");
+    }
+
+    function renderMyLeaves() {
+        const tbody = document.getElementById('myLeaveRequestsBody');
+        tbody.innerHTML = '';
+        DB.leaves.filter(l => l.teacherId === currentUser.id).forEach(l => {
+            tbody.innerHTML += `<tr>
+                <td>${l.date}</td><td>${l.type}</td><td>${l.days}</td><td>${l.reason}</td>
+                <td><b>${l.status}</b></td>
+                <td style="text-align:right;"><button class="btn btn-primary btn-sm" onclick='printGeneral35(${JSON.stringify(l)})'>🖨️ පොදු 35</button></td>
+            </tr>`;
+        });
+    }
+
+    function renderAdminLeaves() {
+        const tbody = document.getElementById('adminLeaveRequestsBody');
+        const pend = DB.leaves.filter(l => l.status === 'Pending');
+        tbody.innerHTML = pend.length ? '' : '<tr><td colspan="3" style="text-align:center;">-</td></tr>';
+        pend.forEach(l => {
+            tbody.innerHTML += `<tr>
+                <td><b>${l.name}</b><br><small>${l.subject}</small></td>
+                <td><b style="color:#4a148c">${l.type}</b> (${l.days}) - ${l.date}<br><small>${l.reason}</small></td>
+                <td style="text-align:right;">
+                    <button class="btn btn-success btn-sm" onclick="updateLeave('${l.id}','Approved')">Approve</button>
+                    <button class="btn btn-danger btn-sm" onclick="updateLeave('${l.id}','Rejected')">Reject</button>
+                    <button class="btn btn-primary btn-sm" onclick='printGeneral35(${JSON.stringify(l)})'>🖨️ පොදු 35</button>
+                </td>
+            </tr>`;
+        });
+    }
+
+    async function updateLeave(id, status) {
+        const lv = DB.leaves.find(l => l.id === id);
+        if (lv) lv.status = status;
+        saveLocalDB();
+        renderAll();
+        if (GAS_URL) await apiCall('updateLeaveStatus', { id, status });
+    }
+
+    function printGeneral35(l) {
+        const win = window.open('', '', 'width=800,height=900');
+        const logoHtml = schoolConfig.logo ? `<img src="${schoolConfig.logo}" style="width:65px;height:65px;object-fit:contain;margin-bottom:6px;">` : '';
+        win.document.write(`
+        <html lang="si"><head><title>පොදු 35 - නිවාඩු ඉල්ලුම්පත්‍රය</title>
+        <style>
+            body { font-family: 'Nirmala UI', 'Iskoola Pota', Arial, sans-serif; padding: 28px; line-height: 1.65; font-size: 14px; color: #000; }
+            .center { text-align: center; } .right { text-align: right; }
+            table { width: 100%; border-collapse: collapse; margin-top: 14px; }
+            td { padding: 8px; border: 1px solid #000; vertical-align: top; }
+            .sig-row { display: flex; justify-content: space-between; margin-top: 45px; }
+        </style></head><body>
+            <div class="right"><strong>පොදු 35</strong></div>
+            <div class="center">${logoHtml}<h3>රජයේ නිලධාරීන්ගේ නිවාඩු ඉල්ලුම්පත්‍රය</h3><p><strong>${schoolConfig.name || ''}</strong><br>${schoolConfig.sub || ''}</p></div>
+            <table>
+                <tr><td style="width:45%;">1. නිලධාරියාගේ නම</td><td><b>${l.name}</b></td></tr>
+                <tr><td>2. තනතුර</td><td>${l.designation || 'ගුරු'} (${l.subject || '-'})</td></tr>
+                <tr><td>3. ඉල්ලුම් කරන නිවාඩු වර්ගය</td><td><b>${l.type}</b></td></tr>
+                <tr><td>4. නිවාඩු දින ගණන</td><td>${l.days} දින</td></tr>
+                <tr><td>5. නිවාඩු ආරම්භ වන දිනය</td><td>${l.date}</td></tr>
+                <tr><td>6. නිවාඩු ඉල්ලීමට හේතුව</td><td>${l.reason}</td></tr>
+                <tr><td>7. වැඩ ආවරණය කරන නිලධාරියා</td><td>${l.covering || '.........................'}</td></tr>
+                <tr><td>8. අනුමැතියේ තත්ත්වය</td><td><b>${l.status}</b></td></tr>
+            </table>
+            <div class="sig-row">
+                <div>.........................................<br>ඉල්ලුම්කරුගේ අත්සන<br>දිනය: ${l.date}</div>
+                <div>.........................................<br>වැඩ ආවරණය කරන නිලධාරියා</div>
+            </div>
+            <hr style="margin: 30px 0; border-top: 1px dashed #000;">
+            <p><strong>දෙපාර්තමේන්තු ප්‍රධානියාගේ / විදුහල්පතිගේ අනුමැතිය:</strong></p>
+            <p>ඉහත සඳහන් නිවාඩුව අනුමත කරමි / අනුමත නොකරමි.</p>
+            <div class="sig-row"><div>දිනය: ...........................</div><div>.........................................<br>විදුහල්පති / නිල මුද්‍රාව</div></div>
+        </body></html>`);
+        win.document.close(); win.focus();
+        setTimeout(() => win.print(), 400);
+    }
+</script>
+</body>
+</html>
