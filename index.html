@@ -98,9 +98,64 @@
             .grid-3 { grid-template-columns: 1fr 1fr 1fr; }
             .grid-4 { grid-template-columns: repeat(4, 1fr); }
         }
+    
+        /* STANDARD TOAST MESSAGE SYSTEM */
+        #toastContainer {
+            position: fixed;
+            top: 18px;
+            right: 18px;
+            z-index: 99999;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            max-width: 360px;
+            width: calc(100% - 36px);
+            pointer-events: none;
+        }
+        .toast-msg {
+            pointer-events: auto;
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            padding: 13px 16px;
+            border-radius: 10px;
+            color: #fff;
+            font-size: 0.92em;
+            font-weight: 600;
+            line-height: 1.4;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.22);
+            animation: toastSlideIn 0.25s ease-out;
+            transition: opacity 0.25s ease, transform 0.25s ease;
+        }
+        .toast-msg.toast-hide {
+            opacity: 0;
+            transform: translateX(25px);
+        }
+        .toast-success { background: linear-gradient(135deg, #2e7d32, #43a047); border-left: 5px solid #a5d6a7; }
+        .toast-error { background: linear-gradient(135deg, #c62828, #e53935); border-left: 5px solid #ef9a9a; }
+        .toast-warning { background: linear-gradient(135deg, #ef6c00, #fb8c00); border-left: 5px solid #ffe082; }
+        .toast-info { background: linear-gradient(135deg, #4a148c, #7b1fa2); border-left: 5px solid #ce93d8; }
+        .toast-close {
+            margin-left: auto;
+            background: none;
+            border: none;
+            color: #fff;
+            font-size: 1.15em;
+            cursor: pointer;
+            opacity: 0.85;
+            padding: 0 2px;
+            line-height: 1;
+        }
+        .toast-close:hover { opacity: 1; }
+        @keyframes toastSlideIn {
+            from { opacity: 0; transform: translateX(35px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
     </style>
 </head>
 <body>
+<div id="toastContainer"></div>
 
 <div id="loadingOverlay">Processing...</div>
 
@@ -640,6 +695,53 @@
         return localStorage.getItem(ADMIN_PWD_KEY) || 'admin123';
     }
 
+    
+    /* STANDARD TOAST NOTIFICATION SYSTEM (Replaces JS alert) */
+    function showToast(message, type = 'info', duration = 3800) {
+        let container = document.getElementById('toastContainer');
+        if (!container) {
+            container = document.createElement('div');
+            container.id = 'toastContainer';
+            document.body.appendChild(container);
+        }
+        const msgStr = String(message == null ? '' : message);
+        // Auto-detect type if not explicitly provided
+        if (type === 'auto') {
+            const lower = msgStr.toLowerCase();
+            if (msgStr.includes('✅') || lower.includes('success') || lower.includes('saved') || lower.includes('created') || lower.includes('added') || lower.includes('initialized') || lower.includes('backed up') || lower.includes('සාර්ථක')) {
+                type = 'success';
+            } else if (msgStr.includes('❌') || msgStr.includes('⛔') || lower.includes('error') || lower.includes('invalid') || lower.includes('incorrect') || lower.includes('denied') || lower.includes('වැරදි') || lower.includes('අවසර නැත') || lower.includes('නොහැක') || lower.includes('නොවීය')) {
+                type = 'error';
+            } else if (msgStr.includes('⚠') || lower.includes('required') || lower.includes('first') || lower.includes('enter ') || lower.includes('fill ') || lower.includes('not match') || lower.includes('at least') || lower.includes('configure') || lower.includes('expired') || lower.includes('පුරවන්න') || lower.includes('නොගැලපේ')) {
+                type = 'warning';
+            } else {
+                type = 'info';
+            }
+        }
+        const icons = { success: '✅', error: '❌', warning: '⚠️', info: 'ℹ️' };
+        const cleanMsg = msgStr.replace(/^(✅|❌|⛔|⚠️|ℹ️)\s*/, '');
+
+        const toast = document.createElement('div');
+        toast.className = `toast-msg toast-${type}`;
+        toast.innerHTML = `<span>${icons[type] || 'ℹ️'}</span><span style="flex:1;">${escapeHtml(cleanMsg)}</span><button class="toast-close" aria-label="Close">×</button>`;
+        toast.querySelector('.toast-close').onclick = () => {
+            toast.classList.add('toast-hide');
+            setTimeout(() => toast.remove(), 250);
+        };
+        container.appendChild(toast);
+        setTimeout(() => {
+            if (toast.parentNode) {
+                toast.classList.add('toast-hide');
+                setTimeout(() => toast.remove(), 250);
+            }
+        }, duration);
+    }
+
+    // Override default browser alert() globally
+    window.alert = function(msg) {
+        showToast(msg, 'auto');
+    };
+
     function saveLocalDB() { localStorage.setItem('smart_att_local_db', JSON.stringify(DB)); }
 
     function changeLanguage(lang) {
@@ -650,7 +752,32 @@
             const key = el.getAttribute('data-i18n');
             if (dict[key]) el.innerText = dict[key];
         });
+        document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
+            const key = el.getAttribute('data-i18n-placeholder');
+            if (dict[key]) el.placeholder = dict[key];
+        });
+        document.documentElement.lang = lang;
         document.getElementById('langSwitcher').value = lang;
+
+        // Translate summary bar labels
+        const totalBar = document.getElementById('dash-total-summary-bar');
+        if (totalBar) {
+            const tot = document.getElementById('dash-total-students') ? document.getElementById('dash-total-students').innerText : '0';
+            const pre = document.getElementById('dash-present-inline') ? document.getElementById('dash-present-inline').innerText : '0';
+            const abs = document.getElementById('dash-absent-inline') ? document.getElementById('dash-absent-inline').innerText : '0';
+            const pct = document.getElementById('dash-att-percent') ? document.getElementById('dash-att-percent').innerText : '0%';
+            const lblTot = lang === 'si' ? 'මුළු ලියාපදිංචි සිසුන්' : (lang === 'ta' ? 'மொத்த மாணவர்கள்' : 'Total Registered Students');
+            const lblPre = lang === 'si' ? 'අද පැමිණි මුළු සිසුන්' : (lang === 'ta' ? 'இன்று வந்த மாணவர்கள்' : "Today's Present");
+            const lblAbs = lang === 'si' ? 'අද නොපැමිණි මුළු සිසුන්' : (lang === 'ta' ? 'இன்று வராத மாணவர்கள்' : "Today's Absent");
+            const lblPct = lang === 'si' ? 'පැමිණීමේ ප්‍රතිශතය' : (lang === 'ta' ? 'வருகை சதவீதம்' : 'Attendance %');
+            totalBar.innerHTML = `<span>👥 ${lblTot}: <b id="dash-total-students">${tot}</b></span>
+                <span style="color:#2e7d32;">✅ ${lblPre}: <b id="dash-present-inline">${pre}</b></span>
+                <span style="color:#c62828;">❌ ${lblAbs}: <b id="dash-absent-inline">${abs}</b></span>
+                <span style="color:#4a148c;">📊 ${lblPct}: <b id="dash-att-percent">${pct}</b></span>`;
+        }
+        if (typeof renderAll === 'function' && currentUser && currentUser.id) {
+            document.getElementById('roleBadge').innerText = `${currentUser.name} (${currentUser.role})`;
+        }
     }
 
     window.onload = function() {
@@ -916,13 +1043,13 @@
     async function syncAllData() {
         if (!GAS_URL) return alert("Configure Google Sheet URL in Settings.");
         const res = await apiCall('getAll');
-        if (res && res.status === 'success') {
+        if (res && res.status === 'success' && res.data) {
             DB = {
                 grades: (res.data.grades && res.data.grades.length) ? res.data.grades.map(x => x.grade || x) : DB.grades,
-                teachers: res.data.teachers || [],
-                students: res.data.students || [],
-                attendance: res.data.attendance || [],
-                leaves: res.data.leaves || []
+                teachers: (res.data.teachers && res.data.teachers.length) ? res.data.teachers : DB.teachers,
+                students: (res.data.students && res.data.students.length) ? res.data.students : DB.students,
+                attendance: (res.data.attendance && res.data.attendance.length) ? res.data.attendance : DB.attendance,
+                leaves: (res.data.leaves && res.data.leaves.length) ? res.data.leaves : DB.leaves
             };
             saveLocalDB();
             populateDropdowns();
@@ -943,9 +1070,47 @@
             return;
         }
 
-        if (GAS_URL) await syncAllData();
-        const found = DB.teachers.find(t => (String(t.teacherId) === u || String(t.name) === u) && String(t.password) === p && t.role === role);
-        if (!found) return alert("Invalid Username, Password or Role!");
+        if (GAS_URL) {
+            try { await syncAllData(); } catch (err) { console.warn('Sync skipped:', err); }
+        }
+        const uNorm = u.toLowerCase();
+        const pNorm = p.trim();
+        const roleNorm = String(role || '').trim().toLowerCase();
+        const found = (DB.teachers || []).find(t => {
+            const tId = String(t.teacherId || '').trim().toLowerCase();
+            const tName = String(t.name || '').trim().toLowerCase();
+            const tPwd = String(t.password || '').trim();
+            const tRole = String(t.role || '').trim().toLowerCase();
+            const userMatch = (tId === uNorm || tName === uNorm);
+            const pwdMatch = (tPwd === pNorm);
+            const roleMatch = (tRole === roleNorm || !tRole);
+            return userMatch && pwdMatch && roleMatch;
+        });
+        if (!found) {
+            const userOnly = (DB.teachers || []).find(t =>
+                String(t.teacherId || '').trim().toLowerCase() === uNorm ||
+                String(t.name || '').trim().toLowerCase() === uNorm
+            );
+            if (!userOnly) {
+                return alert(currentLang === 'si'
+                    ? "ගුරු ගිණුම හමු නොවීය! Teacher ID / නම පරීක්ෂා කරන්න."
+                    : currentLang === 'ta'
+                    ? "ஆசிரியர் கணக்கு கிடைக்கவில்லை! ID / பெயரைச் சரிபார்க்கவும்."
+                    : "Teacher account not found! Check Teacher ID / Name.");
+            }
+            if (String(userOnly.password || '').trim() !== pNorm) {
+                return alert(currentLang === 'si'
+                    ? "මුරපදය වැරදියි! කරුණාකර නැවත පරීක්ෂා කරන්න."
+                    : currentLang === 'ta'
+                    ? "கடவுச்சொல் தவறானது!"
+                    : "Incorrect password!");
+            }
+            return alert(currentLang === 'si'
+                ? `තෝරාගත් භූමිකාව (Role) වැරදියි! මෙම ගිණුමේ Role එක: ${userOnly.role}`
+                : currentLang === 'ta'
+                ? `தேர்ந்தெடுக்கப்பட்ட பங்கு (Role) தவறானது! Role: ${userOnly.role}`
+                : `Selected Role is incorrect! Account Role is: ${userOnly.role}`);
+        }
         currentUser = {
             id: found.teacherId,
             name: found.name,
@@ -1360,48 +1525,57 @@
 
         const win = window.open('', '', 'width=850,height=900');
         const logoHtml = schoolConfig.logo ? `<img src="${schoolConfig.logo}" style="width:60px;height:60px;object-fit:contain;margin-bottom:6px;">` : '';
+        const pct = students.length > 0 ? ((presentCount / students.length) * 100).toFixed(1) : '0.0';
         win.document.write(`
-        <html lang="si"><head><title>පාසල් පැමිණීමේ ලේඛනය - ${grade} (${date})</title>
+        <html lang="si"><head><title>පාසල් නාමලේඛනය - ${grade} (${date})</title>
         <style>
-            body { font-family: 'Nirmala UI', 'Iskoola Pota', Arial, sans-serif; padding: 24px; color: #000; font-size: 13px; }
+            @page { size: A4 portrait; margin: 14mm; }
+            body { font-family: 'Nirmala UI', 'Iskoola Pota', Arial, sans-serif; color: #000; font-size: 12px; line-height: 1.45; }
             .center { text-align: center; }
-            table { width: 100%; border-collapse: collapse; margin-top: 14px; }
-            th, td { border: 1px solid #000; padding: 7px 9px; }
-            th { background: #f0f0f0; }
-            .summary { margin-top: 14px; font-weight: bold; font-size: 14px; }
-            .sig-row { display: flex; justify-content: space-between; margin-top: 45px; }
+            .reg-header { border-bottom: 2px solid #000; padding-bottom: 8px; margin-bottom: 10px; }
+            .meta-grid { display: flex; justify-content: space-between; font-size: 12px; margin-top: 6px; font-weight: bold; }
+            table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+            th, td { border: 1px solid #000; padding: 6px 8px; }
+            th { background: #e8e8e8; text-align: center; font-weight: bold; }
+            .summary-box { margin-top: 14px; border: 1.5px solid #000; padding: 8px 12px; display: flex; justify-content: space-between; font-weight: bold; background: #fafafa; }
+            .sig-row { display: flex; justify-content: space-between; margin-top: 50px; text-align: center; }
         </style></head><body>
-            <div class="center">
+            <div class="reg-header center">
                 ${logoHtml}
-                <h2 style="margin:0;">${schoolConfig.name || ''}</h2>
-                <p style="margin:2px 0;">${schoolConfig.sub || ''}</p>
-                <h3 style="margin:10px 0 4px;">දිනපතා පාසල් පැමිණීමේ ලේඛනය (Daily Attendance Register)</h3>
-                <p style="margin:0;"><strong>ශ්‍රේණිය / පන්තිය:</strong> ${grade} &nbsp;&nbsp;|&nbsp;&nbsp; <strong>දිනය:</strong> ${date}</p>
-                <p style="margin:4px 0 0; font-size:12px;">(පැමිණීම = 1 &nbsp;|&nbsp; නොපැමිණීම = 0)</p>
+                <h2 style="margin:0; font-size:16px;">ශ්‍රී ලංකා ප්‍රජාතාන්ත්‍රික සමාජවාදී ජනරජය - අධ්‍යාපන අමාත්‍යාංශය</h2>
+                <h3 style="margin:4px 0 0; font-size:15px;">${schoolConfig.name || ''}</h3>
+                <p style="margin:2px 0; font-size:12px;">${schoolConfig.sub || ''}</p>
+                <div style="margin-top:6px; font-size:14px; font-weight:bold; text-decoration:underline;">ශිෂ්‍ය පැමිණීමේ නාමලේඛනය (Daily Attendance Register)</div>
+                <div class="meta-grid">
+                    <span>ශ්‍රේණිය / පන්තිය: ${grade}</span>
+                    <span>දිනය: ${date}</span>
+                    <span>සලකුණු ක්‍රමය: පැමිණීම = 1 | නොපැමිණීම = 0</span>
+                </div>
             </div>
             <table>
                 <thead>
                     <tr>
-                        <th style="width:8%;">අනු. අං.</th>
-                        <th style="width:16%;">ශිෂ්‍ය අංකය</th>
-                        <th style="width:44%;">සිසුවාගේ නම</th>
-                        <th style="width:14%;">පැමිණීම (1/0)</th>
-                        <th style="width:18%;">සටහන</th>
+                        <th style="width:7%;">අනු. අං.</th>
+                        <th style="width:15%;">ඇතුළත් වීමේ අං.</th>
+                        <th style="width:46%;">ශිෂ්‍යයාගේ / ශිෂ්‍යාවගේ නම</th>
+                        <th style="width:14%;">පැමිණීම (1 / 0)</th>
+                        <th style="width:18%;">සටහන්</th>
                     </tr>
                 </thead>
                 <tbody>${rowsHtml || '<tr><td colspan="5" style="text-align:center;">සිසුන් ඇතුළත් කර නැත</td></tr>'}</tbody>
             </table>
-            <div class="summary">
-                මුළු සිසුන්: ${students.length} &nbsp;&nbsp;|&nbsp;&nbsp; පැමිණි (1): ${presentCount} &nbsp;&nbsp;|&nbsp;&nbsp; නොපැමිණි (0): ${absentCount}
+            <div class="summary-box">
+                <span>ලේඛනගත මුළු සිසුන්: ${students.length}</span>
+                <span>පැමිණි ගණන (1): ${presentCount}</span>
+                <span>නොපැමිණි ගණන (0): ${absentCount}</span>
+                <span>පැමිණීමේ ප්‍රතිශතය: ${pct}%</span>
             </div>
             <div class="sig-row">
-                <div>.........................................<br>පන්ති භාර ගුරුවරයාගේ අත්සන</div>
-                <div>.........................................<br>විදුහල්පතිගේ අත්සන</div>
+                <div>.........................................<br><b>පන්ති භාර ගුරුභවතාගේ අත්සන</b><br>දිනය: ${date}</div>
+                <div>.........................................<br><b>අංශ ප්‍රධාන / නියෝජ්‍ය විදුහල්පති</b></div>
+                <div>.........................................<br><b>විදුහල්පතිගේ අත්සන හා නිල මුද්‍රාව</b></div>
             </div>
-        
-
-
-</body></html>`);
+        </body></html>`);
         win.document.close(); win.focus();
         setTimeout(() => win.print(), 400);
     }
@@ -1471,32 +1645,48 @@
         win.document.write(`
         <html lang="si"><head><title>පොදු 35 - නිවාඩු ඉල්ලුම්පත්‍රය</title>
         <style>
-            body { font-family: 'Nirmala UI', 'Iskoola Pota', Arial, sans-serif; padding: 28px; line-height: 1.65; font-size: 14px; color: #000; }
-            .center { text-align: center; } .right { text-align: right; }
-            table { width: 100%; border-collapse: collapse; margin-top: 14px; }
-            td { padding: 8px; border: 1px solid #000; vertical-align: top; }
-            .sig-row { display: flex; justify-content: space-between; margin-top: 45px; }
+            @page { size: A4 portrait; margin: 16mm; }
+            body { font-family: 'Nirmala UI', 'Iskoola Pota', Arial, sans-serif; color: #000; font-size: 13px; line-height: 1.6; }
+            .top-row { display: flex; justify-content: space-between; font-size: 12px; font-weight: bold; }
+            .center { text-align: center; }
+            .g35-title { font-size: 16px; font-weight: bold; text-decoration: underline; margin: 6px 0 4px; }
+            table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+            td, th { padding: 7px 10px; border: 1px solid #000; vertical-align: top; }
+            .sig-row { display: flex; justify-content: space-between; margin-top: 42px; text-align: center; }
+            .office-box { margin-top: 22px; border: 1.5px solid #000; padding: 12px; }
         </style></head><body>
-            <div class="right"><strong>පොදු 35</strong></div>
-            <div class="center">${logoHtml}<h3>රජයේ නිලධාරීන්ගේ නිවාඩු ඉල්ලුම්පත්‍රය</h3><p><strong>${schoolConfig.name || ''}</strong><br>${schoolConfig.sub || ''}</p></div>
+            <div class="top-row">
+                <span>පොදු ආකෘති පත්‍ර අංකය:</span>
+                <span style="font-size:15px;">පොදු 35 / General 35</span>
+            </div>
+            <div class="center">
+                ${logoHtml}
+                <div class="g35-title">රජයේ නිලධාරීන්ගේ නිවාඩු ඉල්ලුම්පත්‍රය</div>
+                <p style="margin:2px 0;"><strong>${schoolConfig.name || ''}</strong><br>${schoolConfig.sub || ''}</p>
+            </div>
             <table>
-                <tr><td style="width:45%;">1. නිලධාරියාගේ නම</td><td><b>${l.name}</b></td></tr>
-                <tr><td>2. තනතුර</td><td>${l.designation || 'ගුරු'} (${l.subject || '-'})</td></tr>
-                <tr><td>3. ඉල්ලුම් කරන නිවාඩු වර්ගය</td><td><b>${l.type}</b></td></tr>
-                <tr><td>4. නිවාඩු දින ගණන</td><td>${l.days} දින</td></tr>
-                <tr><td>5. නිවාඩු ආරම්භ වන දිනය</td><td>${l.date}</td></tr>
-                <tr><td>6. නිවාඩු ඉල්ලීමට හේතුව</td><td>${l.reason}</td></tr>
-                <tr><td>7. වැඩ ආවරණය කරන නිලධාරියා</td><td>${l.covering || '.........................'}</td></tr>
-                <tr><td>8. අනුමැතියේ තත්ත්වය</td><td><b>${l.status}</b></td></tr>
+                <tr><td style="width:45%;">1. නිලධාරියාගේ සම්පූර්ණ නම</td><td><b>${l.name}</b></td></tr>
+                <tr><td>2. සේවා අංකය / ගුරු අංකය</td><td>${l.teacherId || '-'}</td></tr>
+                <tr><td>3. තනතුර හා විෂය</td><td>${l.designation || 'ගුරු'} (${l.subject || '-'})</td></tr>
+                <tr><td>4. ඉල්ලුම් කරන නිවාඩු වර්ගය</td><td><b>${l.type}</b></td></tr>
+                <tr><td>5. ඉල්ලුම් කරන නිවාඩු දින ගණන</td><td><b>${l.days}</b> දින</td></tr>
+                <tr><td>6. නිවාඩු ආරම්භ වන දිනය</td><td>${l.date}</td></tr>
+                <tr><td>7. නිවාඩු ඉල්ලීමට හේතුව</td><td>${l.reason}</td></tr>
+                <tr><td>8. වැඩ ආවරණය කිරීමට එකඟ වූ නිලධාරියා</td><td>${l.covering || '...................................'}</td></tr>
+                <tr><td>9. අනුමැතියේ වත්මන් තත්ත්වය</td><td><b>${l.status}</b></td></tr>
             </table>
             <div class="sig-row">
-                <div>.........................................<br>ඉල්ලුම්කරුගේ අත්සන<br>දිනය: ${l.date}</div>
-                <div>.........................................<br>වැඩ ආවරණය කරන නිලධාරියා</div>
+                <div>.........................................<br><b>ඉල්ලුම්කරුගේ අත්සන</b><br>දිනය: ${l.date}</div>
+                <div>.........................................<br><b>වැඩ ආවරණය කරන නිලධාරියාගේ අත්සන</b><br>දිනය: .....................</div>
             </div>
-            <hr style="margin: 30px 0; border-top: 1px dashed #000;">
-            <p><strong>දෙපාර්තමේන්තු ප්‍රධානියාගේ / විදුහල්පතිගේ අනුමැතිය:</strong></p>
-            <p>ඉහත සඳහන් නිවාඩුව අනුමත කරමි / අනුමත නොකරමි.</p>
-            <div class="sig-row"><div>දිනය: ...........................</div><div>.........................................<br>විදුහල්පති / නිල මුද්‍රාව</div></div>
+            <div class="office-box">
+                <p style="margin:0 0 8px;"><strong>දෙපාර්තමේන්තු ප්‍රධානියාගේ / විදුහල්පතිගේ තීරණය:</strong></p>
+                <p style="margin:0 0 8px;">ඉහත සඳහන් නිවාඩුව අනුමත කරමි / අනුමත නොකරමි.</p>
+                <div class="sig-row" style="margin-top:34px;">
+                    <div>දිනය: ...........................</div>
+                    <div>.........................................<br><b>විදුහල්පතිගේ අත්සන හා නිල මුද්‍රාව</b></div>
+                </div>
+            </div>
         </body></html>`);
         win.document.close(); win.focus();
         setTimeout(() => win.print(), 400);
