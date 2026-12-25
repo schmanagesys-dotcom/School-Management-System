@@ -1392,15 +1392,25 @@
         const res = await apiCall('getAll', {}, silent);
         if (res && res.status === 'success' && res.data) {
             DB = {
-                grades: (res.data.grades && res.data.grades.length) ? res.data.grades.map(x => x.grade || x) : DB.grades,
-                teachers: (res.data.teachers && res.data.teachers.length) ? res.data.teachers : DB.teachers,
-                students: (res.data.students && res.data.students.length) ? res.data.students : DB.students,
-                attendance: (res.data.attendance && res.data.attendance.length) ? res.data.attendance : DB.attendance,
-                leaves: (res.data.leaves && res.data.leaves.length) ? res.data.leaves : DB.leaves
+                grades: Array.isArray(res.data.grades) && res.data.grades.length ? res.data.grades.map(x => x.grade || x) : (DB.grades || []),
+                teachers: Array.isArray(res.data.teachers) ? (res.data.teachers.length ? res.data.teachers : (DB.teachers || [])) : (DB.teachers || []),
+                students: Array.isArray(res.data.students) ? (res.data.students.length ? res.data.students : (DB.students || [])) : (DB.students || []),
+                attendance: Array.isArray(res.data.attendance) ? (res.data.attendance.length ? res.data.attendance : (DB.attendance || [])) : (DB.attendance || []),
+                teacherAttendance: Array.isArray(res.data.teacherAttendance) ? res.data.teacherAttendance : (DB.teacherAttendance || []),
+                leaves: Array.isArray(res.data.leaves) ? (res.data.leaves.length ? res.data.leaves : (DB.leaves || [])) : (DB.leaves || [])
             };
             saveLocalDB();
             populateDropdowns();
             renderAll();
+            if (typeof filterDashboardAbsentStudents === 'function' && document.getElementById('dashAbsDate')) {
+                filterDashboardAbsentStudents();
+            }
+            if (typeof filterSkippers === 'function' && document.getElementById('skippers') && document.getElementById('skippers').style.display === 'block') {
+                filterSkippers();
+            }
+            if (typeof fetchAttendanceReport === 'function' && document.getElementById('view-attendance') && document.getElementById('view-attendance').style.display === 'block') {
+                fetchAttendanceReport();
+            }
         }
     }
 
@@ -1551,10 +1561,32 @@
     function showTab(id) {
         document.querySelectorAll('.tab-content').forEach(e => e.style.display = 'none');
         document.querySelectorAll('.nav-tab').forEach(e => e.classList.remove('active'));
-        document.getElementById(id).style.display = 'block';
-        document.getElementById('tab-btn-' + id).classList.add('active');
-        if (id === 'dashboard') renderDashboard();
-        if (GAS_URL && currentUser && currentUser.id && ['dashboard','view-attendance','skippers','leave','students','teachers'].includes(id)) {
+        const tabEl = document.getElementById(id);
+        const btnEl = document.getElementById('tab-btn-' + id);
+        if (tabEl) tabEl.style.display = 'block';
+        if (btnEl) btnEl.classList.add('active');
+
+        populateDropdowns();
+        if (id === 'dashboard') {
+            renderDashboard();
+            if (typeof filterDashboardAbsentStudents === 'function') filterDashboardAbsentStudents();
+        } else if (id === 'skippers') {
+            if (typeof filterSkippers === 'function') filterSkippers();
+        } else if (id === 'view-attendance') {
+            if (typeof fetchAttendanceReport === 'function') fetchAttendanceReport();
+        } else if (id === 'students') {
+            renderStudentList();
+        } else if (id === 'teachers') {
+            renderTeacherList();
+        } else if (id === 'teacher-attendance') {
+            if (typeof loadTeachersForAttendance === 'function') loadTeachersForAttendance();
+        } else if (id === 'leave') {
+            renderMyLeaves();
+        } else if (id === 'grades') {
+            renderGradesList();
+        }
+
+        if (GAS_URL && currentUser && currentUser.id && ['dashboard','attendance','view-attendance','skippers','leave','students','teachers','teacher-attendance','grades'].includes(id)) {
             syncAllData(true);
         }
     }
@@ -1566,6 +1598,9 @@
         renderStudentList();
         renderMyLeaves();
         renderAdminLeaves();
+        if (typeof filterDashboardAbsentStudents === 'function' && document.getElementById('dashAbsentFilterBody')) {
+            filterDashboardAbsentStudents();
+        }
     }
 
     function getLatestDailyStatusMap(date, grade) {
