@@ -228,6 +228,7 @@
             <button class="nav-tab" id="tab-btn-grades" onclick="showTab('grades')">🏫 <span data-i18n="tab_grades">Grades</span></button>
             <button class="nav-tab" id="tab-btn-students" onclick="showTab('students')">👥 <span data-i18n="tab_students">Students</span></button>
             <button class="nav-tab" id="tab-btn-teachers" onclick="showTab('teachers')">👨‍🏫 <span data-i18n="tab_teachers">Teachers</span></button>
+            <button class="nav-tab" id="tab-btn-teacher-attendance" onclick="showTab('teacher-attendance')">🕒 <span data-i18n="tab_teacher_att">ගුරු පැමිණීම</span></button>
             <button class="nav-tab" id="tab-btn-leave" onclick="showTab('leave')">📩 <span data-i18n="tab_leave">Leave & පොදු 35</span></button>
             <button class="nav-tab" id="tab-btn-settings" onclick="showTab('settings')">⚙️ <span data-i18n="tab_settings">School & Sheet</span></button>
         </div>
@@ -247,6 +248,13 @@
                 <span style="color:#4a148c;">📊 පැමිණීමේ ප්‍රතිශතය: <b id="dash-att-percent">0%</b></span>
             </div>
 
+            <div class="info-box" id="dash-teacher-summary-bar" style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:10px; font-weight:700; background:#e8f5e9; color:#1b5e20; border-left-color:#2e7d32;">
+                <span>👨‍🏫 මුළු ගුරුවරු: <b id="dash-tot-teachers-inline">0</b></span>
+                <span style="color:#2e7d32;">✅ අද පැමිණි/කාලච්ඡේද ලකුණු කළ ගුරුවරු: <b id="dash-active-teachers-today">0</b></span>
+                <span style="color:#c62828;">❌ අද නිවාඩු ගුරුවරු: <b id="dash-leave-teachers-today">0</b></span>
+                <span style="color:#4a148c;">📝 අද ලකුණු කළ මුළු කාලච්ඡේද: <b id="dash-total-periods-today">0</b></span>
+            </div>
+
             <div class="card">
                 <h3>📋 <span data-i18n="today_att_summary_title">අද දින පන්ති අනුව පැමිණීමේ සාරාංශය</span></h3>
                 <div style="overflow-x:auto;">
@@ -260,6 +268,42 @@
                             </tr>
                         </thead>
                         <tbody id="dashClassSummaryBody"><tr><td colspan="4" style="text-align:center;">-</td></tr></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="card">
+                <h3>👨‍🏫 <span data-i18n="dash_teacher_periods_title">අද දින ගුරුවරුන්ගේ පැමිණීම සහ කාලච්ඡේද ලකුණු කිරීමේ වාර්තාව</span></h3>
+                <div style="overflow-x:auto;">
+                    <table class="modern-table">
+                        <thead>
+                            <tr>
+                                <th data-i18n="th_name">ගුරුවරයාගේ නම</th>
+                                <th data-i18n="subject">විෂය</th>
+                                <th data-i18n="assigned_class">පන්තිය</th>
+                                <th data-i18n="th_periods_today">අද ලකුණු කළ කාලච්ඡේද ගණන</th>
+                                <th data-i18n="th_status">තත්ත්වය</th>
+                            </tr>
+                        </thead>
+                        <tbody id="dashTeacherPeriodsBody"><tr><td colspan="5" style="text-align:center;">-</td></tr></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="card">
+                <h3 style="color:#c62828;">⚠️ <span data-i18n="dash_skippers_title">අද දින Skippers ලැයිස්තුව (නම සහ පන්තිය)</span></h3>
+                <div style="overflow-x:auto;">
+                    <table class="modern-table">
+                        <thead>
+                            <tr>
+                                <th data-i18n="th_stu_id">ශිෂ්‍ය අංකය</th>
+                                <th data-i18n="th_stu_name">සිසුවාගේ නම</th>
+                                <th data-i18n="grade">පන්තිය (Class)</th>
+                                <th data-i18n="subject">විෂය</th>
+                                <th data-i18n="period">කාලච්ඡේදය</th>
+                            </tr>
+                        </thead>
+                        <tbody id="dashSkippersListBody"><tr><td colspan="5" style="text-align:center;">-</td></tr></tbody>
                     </table>
                 </div>
             </div>
@@ -345,9 +389,10 @@
                         </select>
                     </div>
                 </div>
-                <div class="grid-2">
+                <div class="grid-3">
                     <button class="btn btn-primary" onclick="fetchAttendanceReport()" data-i18n="load_report">Load Report</button>
-                    <button class="btn btn-info" onclick="printDailyRegister()" data-i18n="print_register_btn">🖨️ පාසල් පැමිණීමේ ලේඛනය Print (1 / 0)</button>
+                    <button class="btn btn-info" onclick="printDailyRegister()" data-i18n="print_register_btn">🖨️ දිනපතා නාමලේඛනය (1 / 0)</button>
+                    <button class="btn btn-warning" onclick="printMonthlyRegister()" data-i18n="print_monthly_btn">📅 මාසික නාමලේඛනය Print (1 / 0)</button>
                 </div>
                 <div style="overflow-x:auto; margin-top:15px;">
                     <table class="modern-table" id="viewAttendanceTable">
@@ -436,6 +481,26 @@
                         <tbody id="teacherListTableBody"></tbody>
                     </table>
                 </div>
+            </div>
+        </div>
+
+
+        <!-- TEACHER ATTENDANCE -->
+        <div class="tab-content" id="teacher-attendance">
+            <div class="card">
+                <h3>🕒 <span data-i18n="teacher_att_title">ගුරුවරුන්ගේ දිනපතා පැමිණීම සලකුණු කිරීම</span></h3>
+                <div class="info-box" data-i18n="teacher_att_info">අදාළ දිනය තෝරා එක් එක් ගුරුවරයාගේ පැමිණීම (Present / Absent / On Leave) සලකුණු කර Save කරන්න.</div>
+                <div class="grid-2" style="align-items:end;">
+                    <div class="form-group">
+                        <label data-i18n="date">Date</label>
+                        <input type="date" id="teacherAttDate">
+                    </div>
+                    <div class="form-group">
+                        <button class="btn btn-primary btn-full" onclick="loadTeachersForAttendance()" data-i18n="load_teachers_btn">ගුරුවරුන් ලබාගන්න</button>
+                    </div>
+                </div>
+                <div id="teacherAttendanceList" style="margin-top:15px;"></div>
+                <button class="btn btn-success btn-full" id="saveTeacherAttBtn" style="display:none; margin-top:15px;" onclick="saveTeacherAttendance()" data-i18n="save_teacher_att_btn">ගුරු පැමිණීම Save කරන්න</button>
             </div>
         </div>
 
@@ -538,7 +603,19 @@
 <script>
     const i18n = {
         si: {
-            sync: "Sync", logout: "ඉවත්වන්න", install_app: "App Install", connect_sheet_btn: "Google Sheet සම්බන්ධ කරන්න (Multi-Device Sync)",
+            sync: "Sync", logout: "ඉවත්වන්න",
+            tab_teacher_att: "ගුරු පැමිණීම",
+            teacher_att_title: "ගුරුවරුන්ගේ දිනපතා පැමිණීම සලකුණු කිරීම",
+            teacher_att_info: "අදාළ දිනය තෝරා එක් එක් ගුරුවරයාගේ පැමිණීම (Present / Absent / On Leave) සලකුණු කර Save කරන්න.",
+            load_teachers_btn: "ගුරුවරුන් ලබාගන්න",
+            save_teacher_att_btn: "ගුරු පැමිණීම Save කරන්න",
+            dash_teacher_periods_title: "අද දින ගුරුවරුන්ගේ පැමිණීම සහ කාලච්ඡේද ලකුණු කිරීමේ වාර්තාව",
+            dash_skippers_title: "අද දින Skippers ලැයිස්තුව (නම සහ පන්තිය)",
+            th_periods_today: "අද ලකුණු කළ කාලච්ඡේද ගණන",
+            th_status: "තත්ත්වය",
+            th_stu_id: "ශිෂ්‍ය අංකය",
+            th_stu_name: "සිසුවාගේ නම",
+ install_app: "App Install", connect_sheet_btn: "Google Sheet සම්බන්ධ කරන්න (Multi-Device Sync)",
             change_pwd_btn: "මුරපදය වෙනස් කරන්න", change_pwd_title: "🔑 මුරපදය වෙනස් කරන්න",
             current_pwd: "වත්මන් මුරපදය", new_pwd: "නව මුරපදය", confirm_pwd: "නව මුරපදය තහවුරු කරන්න",
             save_pwd_btn: "Save කරන්න", cancel_btn: "අවලංගු කරන්න",
@@ -556,7 +633,7 @@
             load_students: "සිසුන් ලබාගන්න", save_attendance: "Google Sheet එකට Save කරන්න",
             skippers_title: "පන්ති මගහරින සිසුන් (Period Skippers Filter)", skippers_info: "පාසලට පැමිණ (Daily Attendance = Present), යම් විෂය කාලච්ඡේදයකදී නොපැමිණි සිසුන් මෙහි Skippers ලෙස පෙන්වයි.",
             filter_btn: "Filter කරන්න", reports_title: "පැමිණීමේ වාර්තා බැලීම", load_report: "වාර්තාව ලබාගන්න",
-            print_register_btn: "🖨️ පාසල් පැමිණීමේ ලේඛනය Print (1 / 0)",
+            print_register_btn: "🖨️ දිනපතා නාමලේඛනය (1 / 0)", print_monthly_btn: "📅 මාසික නාමලේඛනය Print (1 / 0)",
             grades_title: "ශ්‍රේණි / පන්ති කළමනාකරණය", grades_info: "ඔබේ පාසලේ ශ්‍රේණි සහ පන්ති (උදා: Grade 6-A) අතින් (manually) ඇතුළත් කරන්න හෝ Excel Upload මඟින් එක් කරන්න.",
             grade_name: "ශ්‍රේණිය / පන්තියේ නම", add_grade_btn: "ශ්‍රේණිය එක් කරන්න",
             add_student_title: "නව ශිෂ්‍යයෙකු එක් කිරීම", full_name: "සම්පූර්ණ නම", gender: "ස්ත්‍රී/පුරුෂ භාවය", phone: "දුරකථන අංකය",
@@ -576,7 +653,19 @@
             save_url_btn: "URL Save කරන්න", init_sheet_btn: "Sheet Tabs සකසන්න", backup_all_btn: "☁️ සියල්ල Backup කරන්න"
         },
         ta: {
-            sync: "ஒத்திசை", logout: "வெளியேறு", install_app: "App நிறுவு", connect_sheet_btn: "Google Sheet இணை (Multi-Device Sync)",
+            sync: "ஒத்திசை", logout: "வெளியேறு",
+            tab_teacher_att: "ஆசிரியர் வருகை",
+            teacher_att_title: "ஆசிரியர்களின் தினசரி வருகை பதிவு",
+            teacher_att_info: "திகதியைத் தேர்ந்தெடுத்து ஒவ்வொரு ஆசிரியரின் வருகையையும் (Present / Absent / On Leave) குறித்து சேமிக்கவும்.",
+            load_teachers_btn: "ஆசிரியர்களைப் பெறு",
+            save_teacher_att_btn: "ஆசிரியர் வருகையை சேமி",
+            dash_teacher_periods_title: "இன்றைய ஆசிரியர் வருகை மற்றும் பாடவேளை பதிவு அறிக்கை",
+            dash_skippers_title: "இன்றைய Skippers பட்டியல் (பெயர் & வகுப்பு)",
+            th_periods_today: "இன்று பதிவு செய்த பாடவேளைகள்",
+            th_status: "நிலை",
+            th_stu_id: "மாணவர் ஐடி",
+            th_stu_name: "மாணவர் பெயர்",
+ install_app: "App நிறுவு", connect_sheet_btn: "Google Sheet இணை (Multi-Device Sync)",
             change_pwd_btn: "கடவுச்சொல் மாற்று", change_pwd_title: "🔑 கடவுச்சொல் மாற்றவும்",
             current_pwd: "தற்போதைய கடவுச்சொல்", new_pwd: "புதிய கடவுச்சொல்", confirm_pwd: "புதிய கடவுச்சொல்லை உறுதிப்படுத்து",
             save_pwd_btn: "சேமி", cancel_btn: "ரத்து செய்",
@@ -594,7 +683,7 @@
             load_students: "மாணவர்களைப் பெறு", save_attendance: "Google Sheet-இல் சேமி",
             skippers_title: "வகுப்பைத் தவிர்த்த மாணவர்கள்", skippers_info: "பாடசாலைக்கு வந்து குறிப்பிட்ட பாடவேளையில் இல்லாத மாணவர்கள் இங்கே Skippers எனக் காட்டப்படுவர்.",
             filter_btn: "வடிகட்டு", reports_title: "வருகை அறிக்கைகள்", load_report: "அறிக்கையைப் பெறு",
-            print_register_btn: "🖨️ வருகை பதிவேட்டை Print செய் (1 / 0)",
+            print_register_btn: "🖨️ தினசரி பதிவேடு (1 / 0)", print_monthly_btn: "📅 மாதாந்த பதிவேடு Print (1 / 0)",
             grades_title: "தரங்கள் / வகுப்புகள் முகாமைத்துவம்", grades_info: "உங்கள் பாடசாலையின் தரங்களையும் வகுப்புகளையும் (எ.கா: Grade 6-A) சேர்க்கவும்.",
             grade_name: "தரம் / வகுப்புப் பெயர்", add_grade_btn: "தரத்தைச் சேர்",
             add_student_title: "புதிய மாணவரைச் சேர்த்தல்", full_name: "முழுப் பெயர்", gender: "பால்", phone: "தொலைபேசி இலக்கம்",
@@ -614,7 +703,19 @@
             save_url_btn: "URL சேமி", init_sheet_btn: "Sheet Tabs உருவாக்கு", backup_all_btn: "☁️ அனைத்தையும் Backup செய்"
         },
         en: {
-            sync: "Sync", logout: "Logout", install_app: "Install App", connect_sheet_btn: "Connect Google Sheet (Multi-Device Sync)",
+            sync: "Sync", logout: "Logout",
+            tab_teacher_att: "Teacher Attendance",
+            teacher_att_title: "Mark Daily Teacher Attendance",
+            teacher_att_info: "Select a date and mark each teacher's attendance (Present / Absent / On Leave), then click Save.",
+            load_teachers_btn: "Load Teachers",
+            save_teacher_att_btn: "Save Teacher Attendance",
+            dash_teacher_periods_title: "Today's Teacher Attendance & Period Marking Report",
+            dash_skippers_title: "Today's Skippers List (Name & Class)",
+            th_periods_today: "Periods Marked Today",
+            th_status: "Status",
+            th_stu_id: "Student ID",
+            th_stu_name: "Student Name",
+ install_app: "Install App", connect_sheet_btn: "Connect Google Sheet (Multi-Device Sync)",
             change_pwd_btn: "Change Password", change_pwd_title: "🔑 Change Password",
             current_pwd: "Current Password", new_pwd: "New Password", confirm_pwd: "Confirm New Password",
             save_pwd_btn: "Save Password", cancel_btn: "Cancel",
@@ -632,7 +733,7 @@
             load_students: "Load Students", save_attendance: "Save Attendance to Google Sheet",
             skippers_title: "Period Skippers Filter", skippers_info: "Shows students marked Present for Daily Attendance but Absent for a specific period as Skippers.",
             filter_btn: "Filter Skippers", reports_title: "View Attendance Reports", load_report: "Load Report",
-            print_register_btn: "🖨️ Print Daily Attendance Register (1 / 0)",
+            print_register_btn: "🖨️ Daily Register (1 / 0)", print_monthly_btn: "📅 Monthly Register Print (1 / 0)",
             grades_title: "Manage Grades & Classes", grades_info: "Add grades and classes manually (e.g. Grade 6-A) or via Excel upload.",
             grade_name: "Grade / Class Name", add_grade_btn: "Add Grade / Class",
             add_student_title: "Add New Student", full_name: "Full Name", gender: "Gender", phone: "Phone Number",
@@ -657,10 +758,11 @@
     let currentLang = localStorage.getItem('smart_att_lang') || 'si';
     // Admin: ඔබගේ Google Apps Script Web App URL එක පහත උද්ධෘත ("") අතරට paste කර ගුරුවරුන්ට ලබා දෙන්න.
     // එවිට ගුරුවරුන්ට URL එක දැකීමට හෝ ඇතුළත් කිරීමට අවශ්‍ය නොවේ.
-    const DEFAULT_GAS_URL = "https://script.google.com/macros/s/AKfycbw8ppFB10LcdJ81d6iICVxl9xLg8tumRTinz5dte2PdWTAXrtZlX4MYPeFSu4jB-NTj/exec";
+    const DEFAULT_GAS_URL = "";
     let GAS_URL = localStorage.getItem('smart_att_gas_url') || DEFAULT_GAS_URL;
     let schoolConfig = JSON.parse(localStorage.getItem('smart_att_school_cfg') || '{"name":"Smart Attendance & Leave Tracker","sub":"School Attendance, Skippers & Leave System","logo":""}');
-    let DB = JSON.parse(localStorage.getItem('smart_att_local_db') || '{"grades":["Grade 6","Grade 7","Grade 8","Grade 9","Grade 10","Grade 11"],"teachers":[],"students":[],"attendance":[],"leaves":[]}');
+    let DB = JSON.parse(localStorage.getItem('smart_att_local_db') || '{"grades":["Grade 6","Grade 7","Grade 8","Grade 9","Grade 10","Grade 11"],"teachers":[],"students":[],"attendance":[],"teacherAttendance":[],"leaves":[]}');
+    if (!Array.isArray(DB.teacherAttendance)) DB.teacherAttendance = [];
     let currentUser = { id: "", name: "", role: "", subject: "", designation: "", assignedClass: "" };
 
     
@@ -791,6 +893,8 @@
         }
         if (typeof renderAll === 'function' && currentUser && currentUser.id) {
             document.getElementById('roleBadge').innerText = `${currentUser.name} (${currentUser.role})`;
+            renderDashboard();
+            if (document.getElementById('teacherAttendanceList') && document.getElementById('teacherAttendanceList').innerHTML.trim() !== '') loadTeachersForAttendance();
         }
     }
 
@@ -922,7 +1026,7 @@
         if (document.getElementById('loginGasUrl')) document.getElementById('loginGasUrl').value = GAS_URL;
         applySchoolConfigToUI();
         const today = new Date().toISOString().split('T')[0];
-        ['attendanceDate', 'skipDate', 'viewAttDate', 'leaveDateInput'].forEach(id => {
+        ['attendanceDate', 'skipDate', 'viewAttDate', 'leaveDateInput', 'teacherAttDate'].forEach(id => {
             if(document.getElementById(id)) document.getElementById(id).value = today;
         });
         if (!Array.isArray(DB.grades) || DB.grades.length === 0) {
@@ -1278,7 +1382,7 @@
             document.getElementById('viewStudentGrade').value = currentUser.assignedClass;
         }
 
-        const allTabs = ['dashboard', 'attendance', 'skippers', 'view-attendance', 'grades', 'students', 'teachers', 'leave', 'settings'];
+        const allTabs = ['dashboard', 'attendance', 'skippers', 'view-attendance', 'grades', 'students', 'teachers', 'teacher-attendance', 'leave', 'settings'];
         allTabs.forEach(t => document.getElementById('tab-btn-' + t).style.display = 'none');
 
         if (currentUser.role === 'principal') {
@@ -1361,9 +1465,14 @@
 
     function getLatestDailyStatusMap(date, grade) {
         const map = {};
-        DB.attendance.forEach(a => {
-            if (a.date === date && a.grade === grade && (a.subject === 'Daily School Attendance' || a.period === 'Daily Attendance')) {
-                map[a.studentId] = a.status;
+        const dNorm = String(date || '').trim();
+        const gNorm = String(grade || '').trim().toLowerCase();
+        (DB.attendance || []).forEach(a => {
+            const ad = String(a.date || '').trim();
+            const ag = String(a.grade || '').trim().toLowerCase();
+            const isDaily = (a.subject === 'Daily School Attendance' || a.period === 'Daily Attendance');
+            if (ad === dNorm && ag === gNorm && isDaily) {
+                map[String(a.studentId).trim()] = String(a.status || '').trim();
             }
         });
         return map;
@@ -1437,6 +1546,113 @@
                     </tr>`;
                 });
             }
+        }
+
+        // Compute today's unique skippers list with name & class
+        const todaySkippersList = [];
+        const todaySkipperDetailKeys = new Set();
+        DB.attendance.forEach(a => {
+            if (String(a.date).trim() === today && a.subject !== 'Daily School Attendance' && a.period !== 'Daily Attendance' && a.status === 'Absent') {
+                const k = String(a.grade).trim() + '_' + String(a.studentId).trim();
+                const dk = k + '_' + String(a.period).trim() + '_' + String(a.subject).trim();
+                if (dailyPresentKeys[k] && !todaySkipperDetailKeys.has(dk)) {
+                    todaySkipperDetailKeys.add(dk);
+                    todaySkippersList.push(a);
+                }
+            }
+        });
+        const dSkipBody = document.getElementById('dashSkippersListBody');
+        if (dSkipBody) {
+            if (!todaySkippersList.length) {
+                dSkipBody.innerHTML = '<tr><td colspan="5" style="text-align:center; color:#2e7d32;"><b>අද දින Skippers හමු නොවීය!</b></td></tr>';
+            } else {
+                dSkipBody.innerHTML = '';
+                todaySkippersList.forEach(s => {
+                    dSkipBody.innerHTML += `<tr>
+                        <td>${escapeHtml(s.studentId)}</td>
+                        <td><b>${escapeHtml(s.name)}</b></td>
+                        <td>${escapeHtml(s.grade)}</td>
+                        <td style="color:#c62828;"><b>${escapeHtml(s.subject)}</b></td>
+                        <td>${escapeHtml(s.period)}</td>
+                    </tr>`;
+                });
+            }
+        }
+
+        // Compute teacher periods marked today & leave status
+        const teacherPeriodsMap = {};
+        const totalPeriodsSet = new Set();
+        DB.attendance.forEach(a => {
+            if (String(a.date).trim() === today && a.subject !== 'Daily School Attendance' && a.period !== 'Daily Attendance') {
+                const pk = `${a.grade}|${a.subject}|${a.period}|${a.markedBy}`;
+                totalPeriodsSet.add(pk);
+                if (!teacherPeriodsMap[a.markedBy]) teacherPeriodsMap[a.markedBy] = new Set();
+                teacherPeriodsMap[a.markedBy].add(`${a.grade}|${a.subject}|${a.period}`);
+            }
+        });
+
+        const leaveTeacherIdsToday = new Set();
+        DB.leaves.forEach(l => {
+            if (String(l.date).trim() === today && l.status === 'Approved') {
+                leaveTeacherIdsToday.add(String(l.teacherId).trim());
+            }
+        });
+
+        const tAttMapToday = {};
+        (DB.teacherAttendance || []).forEach(r => {
+            if (String(r.date).trim() === today) tAttMapToday[String(r.teacherId).trim()] = r.status;
+        });
+
+        const tBody = document.getElementById('dashTeacherPeriodsBody');
+        let activeTeachersCount = 0;
+        let leaveOrAbsentCount = 0;
+        if (tBody) {
+            if (!DB.teachers.length) {
+                tBody.innerHTML = '<tr><td colspan="5" style="text-align:center;">-</td></tr>';
+            } else {
+                tBody.innerHTML = '';
+                DB.teachers.forEach(t => {
+                    const tid = String(t.teacherId).trim();
+                    const pCount = teacherPeriodsMap[t.name] ? teacherPeriodsMap[t.name].size : 0;
+                    const tStatus = tAttMapToday[tid] || (leaveTeacherIdsToday.has(tid) ? 'Leave' : (pCount > 0 ? 'Present' : 'NotMarked'));
+                    if (tStatus === 'Present' || pCount > 0) activeTeachersCount++;
+                    if (tStatus === 'Leave' || tStatus === 'Absent') leaveOrAbsentCount++;
+                    let statusBadge = '';
+                    if (tStatus === 'Leave') {
+                        statusBadge = `<span class="badge badge-school-absent">${currentLang==='si'?'නිවාඩු (Leave)':(currentLang==='ta'?'விடுமுறை':'Leave')}</span>`;
+                    } else if (tStatus === 'Absent') {
+                        statusBadge = `<span class="badge badge-absent">${currentLang==='si'?'නොපැමිණි (Absent)':(currentLang==='ta'?'வராதவர்':'Absent')}</span>`;
+                    } else if (tStatus === 'Present') {
+                        statusBadge = `<span class="badge badge-present">${currentLang==='si'?'පැමිණි (Present)':(currentLang==='ta'?'வந்தவர்':'Present')}</span>`;
+                    } else {
+                        statusBadge = `<span class="badge" style="background:#757575; color:#fff;">${currentLang==='si'?'ලකුණු කර නැත':(currentLang==='ta'?'குறிக்கப்படவில்லை':'Not Marked')}</span>`;
+                    }
+                    tBody.innerHTML += `<tr>
+                        <td><b>${escapeHtml(t.name)}</b></td>
+                        <td>${escapeHtml(t.subject || '-')}</td>
+                        <td>${escapeHtml(t.assignedClass || '-')}</td>
+                        <td style="text-align:center; font-weight:bold; color:#4a148c;">${pCount}</td>
+                        <td>${statusBadge}</td>
+                    </tr>`;
+                });
+            }
+        }
+        if (document.getElementById('dash-tot-teachers-inline')) document.getElementById('dash-tot-teachers-inline').innerText = DB.teachers.length;
+        if (document.getElementById('dash-active-teachers-today')) document.getElementById('dash-active-teachers-today').innerText = activeTeachersCount;
+        if (document.getElementById('dash-leave-teachers-today')) document.getElementById('dash-leave-teachers-today').innerText = leaveOrAbsentCount;
+        if (document.getElementById('dash-total-periods-today')) document.getElementById('dash-total-periods-today').innerText = totalPeriodsSet.size;
+
+        // Translate teacher summary bar labels
+        const tBar = document.getElementById('dash-teacher-summary-bar');
+        if (tBar) {
+            const lblT = currentLang==='si'?'මුළු ගුරුවරු':(currentLang==='ta'?'மொத்த ஆசிரியர்கள்':'Total Teachers');
+            const lblA = currentLang==='si'?'අද පැමිණි/කාලච්ඡේද ලකුණු කළ ගුරුවරු':(currentLang==='ta'?'இன்று வந்த/குறித்த ஆசிரியர்கள்':'Present / Active Teachers');
+            const lblL = currentLang==='si'?'අද නිවාඩු/නොපැමිණි ගුරුවරු':(currentLang==='ta'?'விடுமுறை/வராத ஆசிரியர்கள்':'On Leave / Absent');
+            const lblP = currentLang==='si'?'අද ලකුණු කළ මුළු කාලච්ඡේද':(currentLang==='ta'?'இன்று குறித்த பாடவேளைகள்':'Periods Marked Today');
+            tBar.innerHTML = `<span>👨‍🏫 ${lblT}: <b id="dash-tot-teachers-inline">${DB.teachers.length}</b></span>
+                <span style="color:#2e7d32;">✅ ${lblA}: <b id="dash-active-teachers-today">${activeTeachersCount}</b></span>
+                <span style="color:#c62828;">❌ ${lblL}: <b id="dash-leave-teachers-today">${leaveOrAbsentCount}</b></span>
+                <span style="color:#4a148c;">📝 ${lblP}: <b id="dash-total-periods-today">${totalPeriodsSet.size}</b></span>`;
         }
 
         const stats = {};
@@ -1519,6 +1735,71 @@
         });
     }
 
+
+    /* ===== TEACHER ATTENDANCE ===== */
+    function loadTeachersForAttendance() {
+        const date = document.getElementById('teacherAttDate').value;
+        const container = document.getElementById('teacherAttendanceList');
+        const list = DB.teachers || [];
+        if (!list.length) {
+            container.innerHTML = `<div class="info-box alert">${currentLang==='si'?'ලියාපදිංචි ගුරුවරුන් නැත.':(currentLang==='ta'?'ஆசிரியர்கள் இல்லை.':'No teachers found.')}</div>`;
+            return;
+        }
+        const existingMap = {};
+        (DB.teacherAttendance || []).forEach(r => {
+            if (String(r.date).trim() === String(date).trim()) {
+                existingMap[String(r.teacherId).trim()] = r.status;
+            }
+        });
+        const leaveSet = new Set();
+        (DB.leaves || []).forEach(l => {
+            if (String(l.date).trim() === String(date).trim() && l.status === 'Approved') {
+                leaveSet.add(String(l.teacherId).trim());
+            }
+        });
+
+        let html = '';
+        list.forEach(t => {
+            const tid = String(t.teacherId).trim();
+            const defStatus = existingMap[tid] || (leaveSet.has(tid) ? 'Leave' : 'Present');
+            html += `<div class="student-row">
+                <span><b>${escapeHtml(tid)}</b> - ${escapeHtml(t.name)} <small>(${escapeHtml(t.subject || '-')})</small></span>
+                <select class="t-att-sel" data-id="${escapeHtml(tid)}" data-name="${escapeHtml(t.name)}" style="width:auto; min-width:130px; padding:6px;">
+                    <option value="Present" ${defStatus==='Present'?'selected':''}>${currentLang==='si'?'පැමිණි (Present)':(currentLang==='ta'?'வந்தவர் (Present)':'Present')}</option>
+                    <option value="Absent" ${defStatus==='Absent'?'selected':''}>${currentLang==='si'?'නොපැමිණි (Absent)':(currentLang==='ta'?'வராதவர் (Absent)':'Absent')}</option>
+                    <option value="Leave" ${defStatus==='Leave'?'selected':''}>${currentLang==='si'?'නිවාඩු (Leave)':(currentLang==='ta'?'விடுமுறை (Leave)':'On Leave')}</option>
+                </select>
+            </div>`;
+        });
+        container.innerHTML = html;
+        document.getElementById('saveTeacherAttBtn').style.display = 'block';
+    }
+
+    async function saveTeacherAttendance() {
+        if (!requireRole(['principal'])) return;
+        const date = document.getElementById('teacherAttDate').value;
+        if (!date) return showToast('Date required!', 'warning');
+        if (!Array.isArray(DB.teacherAttendance)) DB.teacherAttendance = [];
+        DB.teacherAttendance = DB.teacherAttendance.filter(r => String(r.date).trim() !== String(date).trim());
+
+        const records = [];
+        document.querySelectorAll('.t-att-sel').forEach(sel => {
+            const rec = {
+                date,
+                teacherId: sel.dataset.id,
+                name: sel.dataset.name,
+                status: sel.value,
+                markedBy: currentUser.name
+            };
+            records.push(rec);
+            DB.teacherAttendance.push(rec);
+        });
+        saveLocalDB();
+        renderDashboard();
+        if (GAS_URL) await apiCall('saveTeacherAttendance', { records });
+        showToast(currentLang==='si'?'✅ ගුරු පැමිණීම සාර්ථකව Save කරන ලදී!':(currentLang==='ta'?'✅ ஆசிரியர் வருகை சேமிக்கப்பட்டது!':'✅ Teacher Attendance Saved!'), 'success');
+    }
+
     function loadStudentsForAttendance() {
         const date = document.getElementById('attendanceDate').value;
         const grade = document.getElementById('selectClass').value;
@@ -1533,7 +1814,7 @@
 
         let html = '';
         list.forEach(s => {
-            const isSchoolAbsent = isSubjectPeriod && dailyMap[s.studentId] === 'Absent';
+            const isSchoolAbsent = isSubjectPeriod && (dailyMap[String(s.studentId).trim()] === 'Absent' || dailyMap[String(s.studentId).trim()] === 'School Absent');
             if (isSchoolAbsent) {
                 html += `<div class="student-row school-absent-row">
                     <span><b>${s.studentId}</b> - ${s.name} <span class="badge badge-school-absent">School Absent</span></span>
@@ -1644,6 +1925,164 @@
             }
             tbody.innerHTML += `<tr><td>${r.studentId}</td><td>${r.name}</td><td>${statusHtml}</td><td>${r.markedBy}</td></tr>`;
         });
+    }
+
+
+    function printMonthlyRegister() {
+        const selectedDate = document.getElementById('viewAttDate').value || new Date().toISOString().split('T')[0];
+        const grade = document.getElementById('viewAttClass').value;
+        if (!grade) return showToast('කරුණාකර ශ්‍රේණිය / පන්තිය තෝරන්න!', 'warning');
+
+        const yearMonth = selectedDate.slice(0, 7); // YYYY-MM
+        const [yearStr, monthStr] = yearMonth.split('-');
+        const year = parseInt(yearStr, 10);
+        const month = parseInt(monthStr, 10);
+        const daysInMonth = new Date(year, month, 0).getDate();
+
+        const students = (DB.students || []).filter(s => String(s.grade).trim() === String(grade).trim());
+
+        // Build lookup map: studentId_YYYY-MM-DD => 'Present' | 'Absent'
+        const attMap = {};
+        (DB.attendance || []).forEach(a => {
+            const isDaily = (a.subject === 'Daily School Attendance' || a.period === 'Daily Attendance');
+            if (isDaily && String(a.grade).trim() === String(grade).trim() && String(a.date).startsWith(yearMonth)) {
+                attMap[String(a.studentId).trim() + '_' + String(a.date).trim()] = String(a.status).trim();
+            }
+        });
+
+        // Header date columns (vertical)
+        let dateHeadersHtml = '';
+        for (let d = 1; d <= daysInMonth; d++) {
+            const dPad = String(d).padStart(2, '0');
+            dateHeadersHtml += `<th class="date-th"><div>${yearMonth}-${dPad}</div></th>`;
+        }
+
+        // Student rows
+        let rowsHtml = '';
+        const dailyPresent = new Array(daysInMonth + 1).fill(0);
+        const dailyAbsent = new Array(daysInMonth + 1).fill(0);
+        let grandPresent = 0;
+        let grandAbsent = 0;
+
+        students.forEach((s, idx) => {
+            const sid = String(s.studentId).trim();
+            let stuPresent = 0;
+            let stuAbsent = 0;
+            let cellsHtml = '';
+
+            for (let d = 1; d <= daysInMonth; d++) {
+                const dPad = String(d).padStart(2, '0');
+                const fullDate = `${yearMonth}-${dPad}`;
+                const st = attMap[sid + '_' + fullDate];
+                let mark = '';
+                let cls = 'day-cell';
+                if (st === 'Present') {
+                    mark = '1';
+                    stuPresent++;
+                    dailyPresent[d]++;
+                } else if (st === 'Absent') {
+                    mark = '0';
+                    stuAbsent++;
+                    dailyAbsent[d]++;
+                    cls = 'day-cell abs-cell';
+                }
+                cellsHtml += `<td class="${cls}">${mark}</td>`;
+            }
+
+            grandPresent += stuPresent;
+            grandAbsent += stuAbsent;
+
+            rowsHtml += `<tr>
+                <td class="num-col">${idx + 1}</td>
+                <td class="id-col">${escapeHtml(sid)}</td>
+                <td class="name-col">${escapeHtml(s.name)}</td>
+                ${cellsHtml}
+                <td class="tot-col p-col">${stuPresent}</td>
+                <td class="tot-col a-col">${stuAbsent}</td>
+            </tr>`;
+        });
+
+        // Footer summary rows: Total in class, Daily Present, Daily Absent
+        let totClassCells = '', dailyPreCells = '', dailyAbsCells = '';
+        for (let d = 1; d <= daysInMonth; d++) {
+            const hasData = (dailyPresent[d] + dailyAbsent[d]) > 0;
+            totClassCells += `<td class="day-cell sum-cell">${hasData ? students.length : ''}</td>`;
+            dailyPreCells += `<td class="day-cell sum-cell p-col">${hasData ? dailyPresent[d] : ''}</td>`;
+            dailyAbsCells += `<td class="day-cell sum-cell a-col">${hasData ? dailyAbsent[d] : ''}</td>`;
+        }
+
+        const win = window.open('', '', 'width=1200,height=800');
+        const logoHtml = schoolConfig.logo ? `<img src="${schoolConfig.logo}" style="width:48px;height:48px;object-fit:contain;">` : '';
+        win.document.write(`
+        <html lang="si"><head><title>මාසික නාමලේඛනය - ${escapeHtml(grade)} (${yearMonth})</title>
+        <style>
+            @page { size: A4 landscape; margin: 8mm; }
+            body { font-family: 'Nirmala UI', 'Iskoola Pota', Arial, sans-serif; color: #000; font-size: 9.5px; margin: 0; }
+            .header { display: flex; align-items: center; justify-content: center; gap: 12px; border-bottom: 2px solid #000; padding-bottom: 6px; margin-bottom: 6px; text-align: center; }
+            .header h2 { margin: 0; font-size: 14px; }
+            .header p { margin: 2px 0 0; font-size: 11px; font-weight: bold; }
+            table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+            th, td { border: 1px solid #000; padding: 2px 1px; text-align: center; overflow: hidden; }
+            th { background: #e8e8e8; font-weight: bold; }
+            .date-th { height: 70px; width: 19px; vertical-align: bottom; padding-bottom: 4px; }
+            .date-th div { writing-mode: vertical-rl; transform: rotate(180deg); white-space: nowrap; font-size: 8.5px; margin: 0 auto; }
+            .num-col { width: 22px; }
+            .id-col { width: 52px; font-size: 8.5px; }
+            .name-col { width: 145px; text-align: left; padding-left: 4px; white-space: nowrap; text-overflow: ellipsis; font-size: 9px; }
+            .day-cell { width: 19px; font-size: 9px; font-weight: bold; }
+            .abs-cell { color: #c62828; background: #ffebee; }
+            .tot-col { width: 30px; font-weight: bold; background: #f5f5f5; }
+            .p-col { color: #1b5e20; }
+            .a-col { color: #b71c1c; }
+            .sum-cell { background: #f5f5f5; font-size: 8.5px; }
+            .sig-row { display: flex; justify-content: space-between; margin-top: 22px; font-size: 11px; text-align: center; }
+        </style></head><body>
+            <div class="header">
+                ${logoHtml}
+                <div>
+                    <h2>${escapeHtml(schoolConfig.name || '')} — මාසික ශිෂ්‍ය පැමිණීමේ නාමලේඛනය (Monthly Attendance Register)</h2>
+                    <p>ශ්‍රේණිය / පන්තිය: ${escapeHtml(grade)} &nbsp;&nbsp;|&nbsp;&nbsp; මාසය: ${yearMonth} &nbsp;&nbsp;|&nbsp;&nbsp; පැමිණීම = 1 &nbsp;|&nbsp; නොපැමිණීම = 0</p>
+                </div>
+            </div>
+            <table>
+                <thead>
+                    <tr>
+                        <th class="num-col">අ.</th>
+                        <th class="id-col">ඇතු. අංකය</th>
+                        <th class="name-col">ශිෂ්‍යයාගේ / ශිෂ්‍යාවගේ නම</th>
+                        ${dateHeadersHtml}
+                        <th class="tot-col p-col">පැමි. (1)</th>
+                        <th class="tot-col a-col">නොපැ. (0)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    ${rowsHtml || '<tr><td colspan="' + (daysInMonth + 5) + '">සිසුන් ඇතුළත් කර නැත</td></tr>'}
+                    <tr>
+                        <td colspan="3" style="text-align:right; font-weight:bold; padding-right:6px; background:#f0f0f0;">පන්තියේ මුළු සිසුන් ගණන</td>
+                        ${totClassCells}
+                        <td class="tot-col" colspan="2">${students.length}</td>
+                    </tr>
+                    <tr>
+                        <td colspan="3" style="text-align:right; font-weight:bold; padding-right:6px; background:#e8f5e9; color:#1b5e20;">දිනපතා පැමිණි ගණන (1)</td>
+                        ${dailyPreCells}
+                        <td class="tot-col p-col" colspan="2">${grandPresent}</td>
+                    </tr>
+                    <tr>
+                        <td colspan="3" style="text-align:right; font-weight:bold; padding-right:6px; background:#ffebee; color:#b71c1c;">දිනපතා නොපැමිණි ගණන (0)</td>
+                        ${dailyAbsCells}
+                        <td class="tot-col a-col" colspan="2">${grandAbsent}</td>
+                    </tr>
+                </tbody>
+            </table>
+            <div class="sig-row">
+                <div>.........................................<br><b>පන්ති භාර ගුරුභවතාගේ අත්සන</b></div>
+                <div>.........................................<br><b>අංශ ප්‍රධාන / නියෝජ්‍ය විදුහල්පති</b></div>
+                <div>.........................................<br><b>විදුහල්පතිගේ අත්සන හා නිල මුද්‍රාව</b></div>
+            </div>
+        </body></html>`);
+        win.document.close();
+        win.focus();
+        setTimeout(() => win.print(), 450);
     }
 
     function printDailyRegister() {
