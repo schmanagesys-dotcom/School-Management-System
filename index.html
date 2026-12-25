@@ -4,6 +4,14 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Smart Attendance & Leave Tracker</title>
+    <meta name="theme-color" content="#4a148c">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="SmartAttend">
+    <link id="pwaManifestLink" rel="manifest">
+    <link id="pwaAppleIcon" rel="apple-touch-icon">
+    <link id="pwaFavicon" rel="icon" type="image/svg+xml">
+
     <!-- SheetJS for Excel (.xlsx / .csv) Upload & Template Export -->
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
     <style>
@@ -169,6 +177,7 @@
                     <option value="ta">தமிழ்</option>
                     <option value="en">English</option>
                 </select>
+                <button class="logout-btn" id="installPwaBtn" style="display:none; background:#2e7d32; border-color:#a5d6a7;" onclick="installPWA()">📲 <span data-i18n="install_app">Install App</span></button>
                 <button class="logout-btn" id="changePwdBtn" style="display:none;" onclick="openChangePasswordModal()">🔑 <span data-i18n="change_pwd_btn">මුරපදය වෙනස් කරන්න</span></button>
                 <button class="logout-btn" id="syncBtn" style="display:none;" onclick="syncAllData()">🔄 <span data-i18n="sync">Sync</span></button>
                 <button class="logout-btn" id="logoutBtn" style="display:none;" onclick="logout()" data-i18n="logout">Logout</button>
@@ -204,6 +213,8 @@
                 <input type="password" id="loginPassword" placeholder="Password">
             </div>
             <button class="btn btn-primary btn-full" onclick="login()" data-i18n="login_btn">Login</button>
+            <button type="button" id="loginInstallBtn" class="btn btn-success btn-full" style="margin-top:8px; display:none;" onclick="installPWA()">📲 <span data-i18n="install_app">App Icon Install කරන්න</span></button>
+
         </div>
     </div>
 
@@ -527,7 +538,7 @@
 <script>
     const i18n = {
         si: {
-            sync: "Sync", logout: "ඉවත්වන්න",
+            sync: "Sync", logout: "ඉවත්වන්න", install_app: "App Install", connect_sheet_btn: "Google Sheet සම්බන්ධ කරන්න (Multi-Device Sync)",
             change_pwd_btn: "මුරපදය වෙනස් කරන්න", change_pwd_title: "🔑 මුරපදය වෙනස් කරන්න",
             current_pwd: "වත්මන් මුරපදය", new_pwd: "නව මුරපදය", confirm_pwd: "නව මුරපදය තහවුරු කරන්න",
             save_pwd_btn: "Save කරන්න", cancel_btn: "අවලංගු කරන්න",
@@ -565,7 +576,7 @@
             save_url_btn: "URL Save කරන්න", init_sheet_btn: "Sheet Tabs සකසන්න", backup_all_btn: "☁️ සියල්ල Backup කරන්න"
         },
         ta: {
-            sync: "ஒத்திசை", logout: "வெளியேறு",
+            sync: "ஒத்திசை", logout: "வெளியேறு", install_app: "App நிறுவு", connect_sheet_btn: "Google Sheet இணை (Multi-Device Sync)",
             change_pwd_btn: "கடவுச்சொல் மாற்று", change_pwd_title: "🔑 கடவுச்சொல் மாற்றவும்",
             current_pwd: "தற்போதைய கடவுச்சொல்", new_pwd: "புதிய கடவுச்சொல்", confirm_pwd: "புதிய கடவுச்சொல்லை உறுதிப்படுத்து",
             save_pwd_btn: "சேமி", cancel_btn: "ரத்து செய்",
@@ -603,7 +614,7 @@
             save_url_btn: "URL சேமி", init_sheet_btn: "Sheet Tabs உருவாக்கு", backup_all_btn: "☁️ அனைத்தையும் Backup செய்"
         },
         en: {
-            sync: "Sync", logout: "Logout",
+            sync: "Sync", logout: "Logout", install_app: "Install App", connect_sheet_btn: "Connect Google Sheet (Multi-Device Sync)",
             change_pwd_btn: "Change Password", change_pwd_title: "🔑 Change Password",
             current_pwd: "Current Password", new_pwd: "New Password", confirm_pwd: "Confirm New Password",
             save_pwd_btn: "Save Password", cancel_btn: "Cancel",
@@ -644,7 +655,10 @@
 
     const defaultSubjects = ["Daily School Attendance", "Buddhism", "Sinhala Language", "Tamil Language", "Mathematics", "Science", "English", "History", "Geography", "Civics", "Health & PE", "Art", "Dancing", "Music", "ICT", "Commerce", "Agriculture"];
     let currentLang = localStorage.getItem('smart_att_lang') || 'si';
-    let GAS_URL = localStorage.getItem('smart_att_gas_url') || "";
+    // Admin: ඔබගේ Google Apps Script Web App URL එක පහත උද්ධෘත ("") අතරට paste කර ගුරුවරුන්ට ලබා දෙන්න.
+    // එවිට ගුරුවරුන්ට URL එක දැකීමට හෝ ඇතුළත් කිරීමට අවශ්‍ය නොවේ.
+    const DEFAULT_GAS_URL = "";
+    let GAS_URL = localStorage.getItem('smart_att_gas_url') || DEFAULT_GAS_URL;
     let schoolConfig = JSON.parse(localStorage.getItem('smart_att_school_cfg') || '{"name":"Smart Attendance & Leave Tracker","sub":"School Attendance, Skippers & Leave System","logo":""}');
     let DB = JSON.parse(localStorage.getItem('smart_att_local_db') || '{"grades":["Grade 6","Grade 7","Grade 8","Grade 9","Grade 10","Grade 11"],"teachers":[],"students":[],"attendance":[],"leaves":[]}');
     let currentUser = { id: "", name: "", role: "", subject: "", designation: "", assignedClass: "" };
@@ -780,8 +794,132 @@
         }
     }
 
+
+    /* ===== PWA SETUP (Single-file Dynamic Manifest + Icon + Service Worker) ===== */
+    let deferredPrompt = null;
+
+    function createPwaIconSvg() {
+        const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+            <defs>
+                <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" style="stop-color:#4a148c"/>
+                    <stop offset="100%" style="stop-color:#1a237e"/>
+                </linearGradient>
+            </defs>
+            <rect width="512" height="512" rx="110" fill="url(#bg)"/>
+            <rect x="116" y="106" width="280" height="310" rx="28" fill="#ffffff"/>
+            <rect x="186" y="76" width="140" height="58" rx="18" fill="#43a047"/>
+            <path d="M178 262 L232 316 L342 200" fill="none" stroke="#2e7d32" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"/>
+            <rect x="166" y="346" width="180" height="22" rx="11" fill="#ce93d8"/>
+        </svg>`;
+        return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    }
+
+    function initPWA() {
+        const iconUrl = createPwaIconSvg();
+        const fav = document.getElementById('pwaFavicon');
+        const apple = document.getElementById('pwaAppleIcon');
+        if (fav) fav.href = iconUrl;
+        if (apple) apple.href = iconUrl;
+
+        const manifest = {
+            name: schoolConfig.name || 'Smart Attendance & Leave Tracker',
+            short_name: 'SmartAttend',
+            description: 'School Attendance, Skippers & Leave Management System',
+            start_url: location.href,
+            display: 'standalone',
+            background_color: '#1a237e',
+            theme_color: '#4a148c',
+            orientation: 'any',
+            icons: [
+                { src: iconUrl, sizes: '192x192', type: 'image/svg+xml', purpose: 'any maskable' },
+                { src: iconUrl, sizes: '512x512', type: 'image/svg+xml', purpose: 'any maskable' }
+            ]
+        };
+        const manifestBlob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
+        const manifestUrl = URL.createObjectURL(manifestBlob);
+        const link = document.getElementById('pwaManifestLink');
+        if (link) link.href = manifestUrl;
+
+        // Inline Service Worker for offline shell caching (works over HTTPS / localhost)
+        if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+            const swCode = `
+                const CACHE_NAME = 'smart-att-v1';
+                self.addEventListener('install', e => self.skipWaiting());
+                self.addEventListener('activate', e => e.waitUntil(clients.claim()));
+                self.addEventListener('fetch', e => {
+                    if (e.request.method !== 'GET') return;
+                    e.respondWith(
+                        fetch(e.request).catch(() => caches.match(e.request))
+                    );
+                });
+            `;
+            try {
+                const swBlob = new Blob([swCode], { type: 'application/javascript' });
+                navigator.serviceWorker.register(URL.createObjectURL(swBlob)).catch(() => {});
+            } catch (err) {}
+        }
+    }
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredPrompt = e;
+        const btn = document.getElementById('installPwaBtn');
+        if (btn) btn.style.display = 'inline-block';
+        const lBtn = document.getElementById('loginInstallBtn');
+        if (lBtn) lBtn.style.display = 'block';
+    });
+
+    async function installPWA() {
+        if (deferredPrompt) {
+            deferredPrompt.prompt();
+            const choice = await deferredPrompt.userChoice;
+            if (choice.outcome === 'accepted') {
+                showToast('✅ App එක සාර්ථකව Install වෙමින් පවතී!', 'success');
+            }
+            deferredPrompt = null;
+            const btn = document.getElementById('installPwaBtn');
+            if (btn) btn.style.display = 'none';
+        } else {
+            showToast('Browser menu එකෙන් "Add to Home Screen" හෝ "Install App" තෝරන්න.', 'info', 5000);
+        }
+    }
+
+    /* ===== MULTI-DEVICE GOOGLE SHEET SYNC ON LOGIN ===== */
+    function toggleLoginSheetBox() {
+        const box = document.getElementById('loginSheetBox');
+        if (!box) return;
+        box.style.display = (box.style.display === 'none' || !box.style.display) ? 'block' : 'none';
+        const inp = document.getElementById('loginGasUrl');
+        if (inp) inp.value = GAS_URL;
+    }
+
+    async function saveGasUrlFromLogin() {
+        const url = (document.getElementById('loginGasUrl').value || '').trim();
+        if (!url) return showToast('කරුණාකර Google Apps Script Web App URL එක ඇතුළත් කරන්න!', 'warning');
+        GAS_URL = url;
+        localStorage.setItem('smart_att_gas_url', url);
+        if (document.getElementById('cfgGasUrl')) document.getElementById('cfgGasUrl').value = url;
+        const res = await syncAllData();
+        showToast('✅ Google Sheet සම්බන්ධ කර දත්ත Sync කරන ලදී! දැන් ඕනෑම ගිණුමකින් Login විය හැක.', 'success', 4500);
+    }
+
+    function checkUrlSheetParam() {
+        try {
+            const params = new URLSearchParams(window.location.search);
+            const sheetUrl = params.get('sheet');
+            if (sheetUrl && sheetUrl.startsWith('http')) {
+                GAS_URL = sheetUrl;
+                localStorage.setItem('smart_att_gas_url', sheetUrl);
+            }
+        } catch (e) {}
+    }
+
     window.onload = function() {
+        checkUrlSheetParam();
+        initPWA();
         changeLanguage(currentLang);
+        if (document.getElementById('loginGasUrl')) document.getElementById('loginGasUrl').value = GAS_URL;
         applySchoolConfigToUI();
         const today = new Date().toISOString().split('T')[0];
         ['attendanceDate', 'skipDate', 'viewAttDate', 'leaveDateInput'].forEach(id => {
@@ -1193,6 +1331,13 @@
         alert("✅ මුරපදය සාර්ථකව වෙනස් කරන ලදී! / Password changed successfully!");
     }
 
+
+    setInterval(() => {
+        if (GAS_URL && currentUser && currentUser.id && document.visibilityState === 'visible') {
+            syncAllData();
+        }
+    }, 60000);
+
     function logout() { location.reload(); }
     function showTab(id) {
         document.querySelectorAll('.tab-content').forEach(e => e.style.display = 'none');
@@ -1200,6 +1345,9 @@
         document.getElementById(id).style.display = 'block';
         document.getElementById('tab-btn-' + id).classList.add('active');
         if (id === 'dashboard') renderDashboard();
+        if (GAS_URL && currentUser && currentUser.id && ['dashboard','view-attendance','skippers','leave','students','teachers'].includes(id)) {
+            syncAllData();
+        }
     }
 
     function renderAll() {
