@@ -290,6 +290,38 @@
                 </div>
             </div>
 
+
+            <div class="card">
+                <h3 style="color:#c62828;">🔍 <span data-i18n="absent_filter_title">නොපැමිණි සිසුන් Filter කර බැලීම (Absent Students Filter)</span></h3>
+                <div class="grid-3" style="align-items:end;">
+                    <div class="form-group">
+                        <label data-i18n="date">Date</label>
+                        <input type="date" id="dashAbsDate">
+                    </div>
+                    <div class="form-group">
+                        <label data-i18n="grade">Grade / Class</label>
+                        <select id="dashAbsGrade"></select>
+                    </div>
+                    <div class="form-group">
+                        <button class="btn btn-danger btn-full" onclick="filterDashboardAbsentStudents()" data-i18n="filter_absent_btn">🔍 නොපැමිණි සිසුන් පෙන්වන්න</button>
+                    </div>
+                </div>
+                <div style="overflow-x:auto; margin-top:10px;">
+                    <table class="modern-table">
+                        <thead>
+                            <tr>
+                                <th data-i18n="th_stu_id">ශිෂ්‍ය අංකය</th>
+                                <th data-i18n="th_stu_name">සිසුවාගේ නම</th>
+                                <th data-i18n="grade">පන්තිය</th>
+                                <th data-i18n="date">දිනය</th>
+                                <th data-i18n="th_status">තත්ත්වය</th>
+                            </tr>
+                        </thead>
+                        <tbody id="dashAbsentFilterBody"><tr><td colspan="5" style="text-align:center;">-</td></tr></tbody>
+                    </table>
+                </div>
+            </div>
+
             <div class="card">
                 <h3 style="color:#c62828;">⚠️ <span data-i18n="dash_skippers_title">අද දින Skippers ලැයිස්තුව (නම සහ පන්තිය)</span></h3>
                 <div style="overflow-x:auto;">
@@ -604,7 +636,7 @@
     const i18n = {
         si: {
             sync: "Sync", logout: "ඉවත්වන්න",
-            tab_teacher_att: "ගුරු පැමිණීම",
+            tab_teacher_att: "ගුරු පැමිණීම", absent_filter_title: "නොපැමිණි සිසුන් Filter කර බැලීම", filter_absent_btn: "🔍 නොපැමිණි සිසුන් පෙන්වන්න",
             teacher_att_title: "ගුරුවරුන්ගේ දිනපතා පැමිණීම සලකුණු කිරීම",
             teacher_att_info: "අදාළ දිනය තෝරා එක් එක් ගුරුවරයාගේ පැමිණීම (Present / Absent / On Leave) සලකුණු කර Save කරන්න.",
             load_teachers_btn: "ගුරුවරුන් ලබාගන්න",
@@ -654,7 +686,7 @@
         },
         ta: {
             sync: "ஒத்திசை", logout: "வெளியேறு",
-            tab_teacher_att: "ஆசிரியர் வருகை",
+            tab_teacher_att: "ஆசிரியர் வருகை", absent_filter_title: "வராத மாணவர்களை வடிகட்டு", filter_absent_btn: "🔍 வராத மாணவர்களைக் காட்டு",
             teacher_att_title: "ஆசிரியர்களின் தினசரி வருகை பதிவு",
             teacher_att_info: "திகதியைத் தேர்ந்தெடுத்து ஒவ்வொரு ஆசிரியரின் வருகையையும் (Present / Absent / On Leave) குறித்து சேமிக்கவும்.",
             load_teachers_btn: "ஆசிரியர்களைப் பெறு",
@@ -704,7 +736,7 @@
         },
         en: {
             sync: "Sync", logout: "Logout",
-            tab_teacher_att: "Teacher Attendance",
+            tab_teacher_att: "Teacher Attendance", absent_filter_title: "Filter Absent Students", filter_absent_btn: "🔍 Show Absent Students",
             teacher_att_title: "Mark Daily Teacher Attendance",
             teacher_att_info: "Select a date and mark each teacher's attendance (Present / Absent / On Leave), then click Save.",
             load_teachers_btn: "Load Teachers",
@@ -1026,7 +1058,7 @@
         if (document.getElementById('loginGasUrl')) document.getElementById('loginGasUrl').value = GAS_URL;
         applySchoolConfigToUI();
         const today = new Date().toISOString().split('T')[0];
-        ['attendanceDate', 'skipDate', 'viewAttDate', 'leaveDateInput', 'teacherAttDate'].forEach(id => {
+        ['attendanceDate', 'skipDate', 'viewAttDate', 'leaveDateInput', 'teacherAttDate', 'dashAbsDate'].forEach(id => {
             if(document.getElementById(id)) document.getElementById(id).value = today;
         });
         if (!Array.isArray(DB.grades) || DB.grades.length === 0) {
@@ -1222,6 +1254,13 @@
         const skipG = document.getElementById('skipGrade');
         skipG.innerHTML = '<option value="ALL">All Grades</option>';
         grades.forEach(c => skipG.innerHTML += `<option value="${c}">${c}</option>`);
+        const absG = document.getElementById('dashAbsGrade');
+        if (absG) {
+            const prevA = absG.value;
+            absG.innerHTML = '<option value="ALL">All Grades</option>';
+            grades.forEach(c => absG.innerHTML += `<option value="${c}">${c}</option>`);
+            if (prevA) absG.value = prevA;
+        }
 
         ['selectSubject', 'viewAttSubject'].forEach(id => {
             const el = document.getElementById(id);
@@ -1263,9 +1302,9 @@
 
     function setLoading(show) { document.getElementById('loadingOverlay').style.display = show ? 'flex' : 'none'; }
 
-    async function apiCall(action, payload = {}) {
+    async function apiCall(action, payload = {}, silent = false) {
         if (!GAS_URL) return null;
-        setLoading(true);
+        if (!silent) setLoading(true);
         try {
             const res = await fetch(GAS_URL, {
                 method: 'POST',
@@ -1273,18 +1312,23 @@
                 body: JSON.stringify({ action, ...payload })
             });
             const data = await res.json();
-            setLoading(false);
+            if (!silent) setLoading(false);
             return data;
         } catch (e) {
-            setLoading(false);
-            alert("Google Sheet Error: " + e.message);
+            if (!silent) {
+                setLoading(false);
+                showToast("Google Sheet Error: " + e.message, 'error');
+            }
             return null;
         }
     }
 
-    async function syncAllData() {
-        if (!GAS_URL) return alert("Configure Google Sheet URL in Settings.");
-        const res = await apiCall('getAll');
+    async function syncAllData(silent = false) {
+        if (!GAS_URL) {
+            if (!silent) showToast("Configure Google Sheet URL in Settings.", 'warning');
+            return;
+        }
+        const res = await apiCall('getAll', {}, silent);
         if (res && res.status === 'success' && res.data) {
             DB = {
                 grades: (res.data.grades && res.data.grades.length) ? res.data.grades.map(x => x.grade || x) : DB.grades,
@@ -1438,7 +1482,7 @@
 
     setInterval(() => {
         if (GAS_URL && currentUser && currentUser.id && document.visibilityState === 'visible') {
-            syncAllData();
+            syncAllData(true);
         }
     }, 60000);
 
@@ -1450,7 +1494,7 @@
         document.getElementById('tab-btn-' + id).classList.add('active');
         if (id === 'dashboard') renderDashboard();
         if (GAS_URL && currentUser && currentUser.id && ['dashboard','view-attendance','skippers','leave','students','teachers'].includes(id)) {
-            syncAllData();
+            syncAllData(true);
         }
     }
 
@@ -1881,7 +1925,44 @@
         document.getElementById('saveAttendanceBtn').style.display = 'none';
     }
 
-    function filterSkippers() {
+
+    function filterDashboardAbsentStudents() {
+        const date = (document.getElementById('dashAbsDate') && document.getElementById('dashAbsDate').value) || new Date().toISOString().split('T')[0];
+        const gradeFilter = (document.getElementById('dashAbsGrade') && document.getElementById('dashAbsGrade').value) || 'ALL';
+        const tbody = document.getElementById('dashAbsentFilterBody');
+        if (!tbody) return;
+
+        // Deduplicate latest daily school attendance per grade + studentId for selected date
+        const latestMap = {};
+        (DB.attendance || []).forEach(a => {
+            const isDaily = (a.subject === 'Daily School Attendance' || a.period === 'Daily Attendance');
+            if (isDaily && String(a.date).trim() === String(date).trim()) {
+                latestMap[String(a.grade).trim() + '_' + String(a.studentId).trim()] = a;
+            }
+        });
+
+        const absents = Object.values(latestMap).filter(a =>
+            (a.status === 'Absent' || a.status === 'School Absent') &&
+            (gradeFilter === 'ALL' || String(a.grade).trim() === String(gradeFilter).trim())
+        );
+
+        if (!absents.length) {
+            tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; color:#2e7d32;"><b>${currentLang==='si'?'නොපැමිණි සිසුන් හමු නොවීය!':(currentLang==='ta'?'வராத மாணவர்கள் இல்லை!':'No absent students found!')}</b></td></tr>`;
+            return;
+        }
+        tbody.innerHTML = '';
+        absents.forEach(a => {
+            tbody.innerHTML += `<tr>
+                <td>${escapeHtml(a.studentId)}</td>
+                <td><b>${escapeHtml(a.name)}</b></td>
+                <td>${escapeHtml(a.grade)}</td>
+                <td>${escapeHtml(a.date)}</td>
+                <td><span class="badge badge-school-absent">${currentLang==='si'?'නොපැමිණි (0)':(currentLang==='ta'?'வரவில்லை (0)':'Absent (0)')}</span></td>
+            </tr>`;
+        });
+    }
+
+    function filterSkippers()
         const date = document.getElementById('skipDate').value;
         const gradeFilter = document.getElementById('skipGrade').value;
         const dailyPresent = {};
@@ -2129,8 +2210,7 @@
         </style></head><body>
             <div class="reg-header center">
                 ${logoHtml}
-                <h2 style="margin:0; font-size:16px;">ශ්‍රී ලංකා ප්‍රජාතාන්ත්‍රික සමාජවාදී ජනරජය - අධ්‍යාපන අමාත්‍යාංශය</h2>
-                <h3 style="margin:4px 0 0; font-size:15px;">${schoolConfig.name || ''}</h3>
+                <h2 style="margin:0; font-size:17px;">${escapeHtml(schoolConfig.name || '')}</h2>
                 <p style="margin:2px 0; font-size:12px;">${schoolConfig.sub || ''}</p>
                 <div style="margin-top:6px; font-size:14px; font-weight:bold; text-decoration:underline;">ශිෂ්‍ය පැමිණීමේ නාමලේඛනය (Daily Attendance Register)</div>
                 <div class="meta-grid">
@@ -2227,49 +2307,88 @@
     }
 
     function printGeneral35(l) {
-        const win = window.open('', '', 'width=800,height=900');
-        const logoHtml = schoolConfig.logo ? `<img src="${schoolConfig.logo}" style="width:65px;height:65px;object-fit:contain;margin-bottom:6px;">` : '';
+        const win = window.open('', '', 'width=820,height=950');
+        const logoHtml = schoolConfig.logo ? `<img src="${schoolConfig.logo}" style="width:58px;height:58px;object-fit:contain;margin-bottom:4px;">` : '';
+        const yr = String(l.date || new Date().toISOString().slice(0,10)).slice(0, 4);
+        let prevCasual = 0, prevSick = 0, prevDuty = 0;
+        (DB.leaves || []).forEach(x => {
+            if (x.teacherId === l.teacherId && x.status === 'Approved' && String(x.date).startsWith(yr) && x.id !== l.id) {
+                const d = Number(x.days) || 1;
+                if (x.type === 'Casual leave') prevCasual += d;
+                if (x.type === 'Sick leave') prevSick += d;
+                if (x.type === 'Duty leave') prevDuty += d;
+            }
+        });
         win.document.write(`
         <html lang="si"><head><title>පොදු 35 - නිවාඩු ඉල්ලුම්පත්‍රය</title>
         <style>
-            @page { size: A4 portrait; margin: 16mm; }
-            body { font-family: 'Nirmala UI', 'Iskoola Pota', Arial, sans-serif; color: #000; font-size: 13px; line-height: 1.6; }
-            .top-row { display: flex; justify-content: space-between; font-size: 12px; font-weight: bold; }
+            @page { size: A4 portrait; margin: 14mm; }
+            body { font-family: 'Nirmala UI', 'Iskoola Pota', Arial, sans-serif; color: #000; font-size: 12.5px; line-height: 1.5; margin: 0; }
+            .top-bar { display: flex; justify-content: space-between; font-weight: bold; font-size: 12px; margin-bottom: 6px; }
             .center { text-align: center; }
-            .g35-title { font-size: 16px; font-weight: bold; text-decoration: underline; margin: 6px 0 4px; }
-            table { width: 100%; border-collapse: collapse; margin-top: 12px; }
-            td, th { padding: 7px 10px; border: 1px solid #000; vertical-align: top; }
-            .sig-row { display: flex; justify-content: space-between; margin-top: 42px; text-align: center; }
-            .office-box { margin-top: 22px; border: 1.5px solid #000; padding: 12px; }
+            .title { font-size: 16px; font-weight: bold; text-decoration: underline; margin: 4px 0; }
+            .school-line { font-size: 13px; font-weight: bold; margin: 2px 0 10px; }
+            table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+            td, th { border: 1px solid #000; padding: 6px 9px; vertical-align: top; }
+            .sub-table th { background: #f2f2f2; text-align: center; font-size: 11.5px; }
+            .sub-table td { text-align: center; }
+            .sig-row { display: flex; justify-content: space-between; margin-top: 38px; text-align: center; font-size: 12px; }
+            .section-box { border: 1.5px solid #000; padding: 10px 12px; margin-top: 14px; }
+            .section-title { font-weight: bold; text-decoration: underline; margin-bottom: 6px; }
         </style></head><body>
-            <div class="top-row">
-                <span>පොදු ආකෘති පත්‍ර අංකය:</span>
-                <span style="font-size:15px;">පොදු 35 / General 35</span>
+            <div class="top-bar">
+                <span>පොදු ආකෘති පත්‍රය (General Form)</span>
+                <span style="font-size:14px;">පොදු 35</span>
             </div>
             <div class="center">
                 ${logoHtml}
-                <div class="g35-title">රජයේ නිලධාරීන්ගේ නිවාඩු ඉල්ලුම්පත්‍රය</div>
-                <p style="margin:2px 0;"><strong>${schoolConfig.name || ''}</strong><br>${schoolConfig.sub || ''}</p>
+                <div class="title">රජයේ නිලධාරීන්ගේ නිවාඩු ඉල්ලුම්පත්‍රය</div>
+                <div class="school-line">${escapeHtml(schoolConfig.name || '')} ${schoolConfig.sub ? '- ' + escapeHtml(schoolConfig.sub) : ''}</div>
             </div>
             <table>
-                <tr><td style="width:45%;">1. නිලධාරියාගේ සම්පූර්ණ නම</td><td><b>${l.name}</b></td></tr>
-                <tr><td>2. සේවා අංකය / ගුරු අංකය</td><td>${l.teacherId || '-'}</td></tr>
-                <tr><td>3. තනතුර හා විෂය</td><td>${l.designation || 'ගුරු'} (${l.subject || '-'})</td></tr>
-                <tr><td>4. ඉල්ලුම් කරන නිවාඩු වර්ගය</td><td><b>${l.type}</b></td></tr>
-                <tr><td>5. ඉල්ලුම් කරන නිවාඩු දින ගණන</td><td><b>${l.days}</b> දින</td></tr>
-                <tr><td>6. නිවාඩු ආරම්භ වන දිනය</td><td>${l.date}</td></tr>
-                <tr><td>7. නිවාඩු ඉල්ලීමට හේතුව</td><td>${l.reason}</td></tr>
-                <tr><td>8. වැඩ ආවරණය කිරීමට එකඟ වූ නිලධාරියා</td><td>${l.covering || '...................................'}</td></tr>
-                <tr><td>9. අනුමැතියේ වත්මන් තත්ත්වය</td><td><b>${l.status}</b></td></tr>
+                <tr><td style="width:42%;">1. නිලධාරියාගේ නම</td><td><b>${escapeHtml(l.name)}</b></td></tr>
+                <tr><td>2. තනතුර හා සේවා අංකය</td><td>${escapeHtml(l.designation || 'ගුරු')} &nbsp;|&nbsp; අංකය: ${escapeHtml(l.teacherId || '-')}</td></tr>
+                <tr><td>3. අමාත්‍යාංශය / දෙපාර්තමේන්තුව</td><td>${escapeHtml(schoolConfig.name || '')} (${escapeHtml(l.subject || '-')})</td></tr>
+                <tr><td>4. ඉල්ලුම් කරන නිවාඩු වර්ගය</td><td><b>${escapeHtml(l.type)}</b></td></tr>
+                <tr><td>5. ඉල්ලුම් කරන දින ගණන</td><td><b>${escapeHtml(l.days)}</b> දින</td></tr>
+                <tr><td>6. නිවාඩු ආරම්භ වන දිනය</td><td>${escapeHtml(l.date)}</td></tr>
+                <tr><td>7. නිවාඩු ඉල්ලීමට හේතුව</td><td>${escapeHtml(l.reason)}</td></tr>
+                <tr><td>8. වැඩ ආවරණය කරන නිලධාරියා</td><td>${escapeHtml(l.covering || '...................................')}</td></tr>
+            </table>
+            <table class="sub-table" style="margin-top:10px;">
+                <thead>
+                    <tr>
+                        <th style="width:34%;">${yr} වර්ෂයේ මෙතෙක් ලබාගත් නිවාඩු</th>
+                        <th>අනියම් (Casual)</th>
+                        <th>අසනීප (Sick)</th>
+                        <th>රාජකාරි (Duty)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td style="text-align:left;"><b>මෙතෙක් ලබාගත් දින ගණන</b></td>
+                        <td>${prevCasual} / 21</td>
+                        <td>${prevSick} / 20</td>
+                        <td>${prevDuty}</td>
+                    </tr>
+                </tbody>
             </table>
             <div class="sig-row">
-                <div>.........................................<br><b>ඉල්ලුම්කරුගේ අත්සන</b><br>දිනය: ${l.date}</div>
-                <div>.........................................<br><b>වැඩ ආවරණය කරන නිලධාරියාගේ අත්සන</b><br>දිනය: .....................</div>
+                <div>.........................................<br><b>ඉල්ලුම්කරුගේ අත්සන</b><br>දිනය: ${escapeHtml(l.date)}</div>
+                <div>.........................................<br><b>වැඩ ආවරණය කරන නිලධාරියා</b><br>දිනය: .....................</div>
             </div>
-            <div class="office-box">
-                <p style="margin:0 0 8px;"><strong>දෙපාර්තමේන්තු ප්‍රධානියාගේ / විදුහල්පතිගේ තීරණය:</strong></p>
-                <p style="margin:0 0 8px;">ඉහත සඳහන් නිවාඩුව අනුමත කරමි / අනුමත නොකරමි.</p>
-                <div class="sig-row" style="margin-top:34px;">
+            <div class="section-box">
+                <div class="section-title">නිවාඩු වාර්තා පරීක්ෂාව සහ නිර්දේශය (අංශ ප්‍රධාන / නියෝජ්‍ය විදුහල්පති)</div>
+                <p style="margin:4px 0;">ඉහත නිවාඩු ඉල්ලීම නිර්දේශ කරමි / නිර්දේශ නොකරමි.</p>
+                <div class="sig-row" style="margin-top:28px;">
+                    <div>දිනය: ...........................</div>
+                    <div>.........................................<br>අත්සන / තනතුර</div>
+                </div>
+            </div>
+            <div class="section-box">
+                <div class="section-title">දෙපාර්තමේන්තු ප්‍රධානියාගේ / විදුහල්පතිගේ අනුමැතිය</div>
+                <p style="margin:4px 0;">ඉහත සඳහන් <b>${escapeHtml(l.type)}</b> (${escapeHtml(l.days)} දින) අනුමත කරමි / අනුමත නොකරමි. &nbsp;&nbsp;[තත්ත්වය: <b>${escapeHtml(l.status)}</b>]</p>
+                <div class="sig-row" style="margin-top:32px;">
                     <div>දිනය: ...........................</div>
                     <div>.........................................<br><b>විදුහල්පතිගේ අත්සන හා නිල මුද්‍රාව</b></div>
                 </div>
