@@ -1926,26 +1926,52 @@
         const grade = document.getElementById('selectClass').value;
         const subject = document.getElementById('selectSubject').value;
         const period = document.getElementById('selectPeriod').value;
-        const isSubjectPeriod = (subject !== 'Daily School Attendance' && period !== 'Daily Attendance');
+        const isDaily = (subject === 'Daily School Attendance' || period === 'Daily Attendance');
+        const isSubjectPeriod = !isDaily;
 
         const dailyMap = getLatestDailyStatusMap(date, grade);
-        const list = DB.students.filter(s => s.grade === grade);
+        const dailyAlreadyLocked = isDaily && Object.keys(dailyMap).length > 0;
+        const list = (DB.students || []).filter(s => String(s.grade).trim() === String(grade).trim());
         const container = document.getElementById('attendanceList');
-        if (!list.length) { container.innerHTML = '<div class="info-box alert">No students found.</div>'; return; }
+        const saveBtn = document.getElementById('saveAttendanceBtn');
+
+        if (!list.length) {
+            container.innerHTML = `<div class="info-box alert">${currentLang==='si'?'මෙම පන්තියේ සිසුන් නැත.':(currentLang==='ta'?'மாணவர்கள் இல்லை.':'No students found.')}</div>`;
+            saveBtn.style.display = 'none';
+            return;
+        }
 
         let html = '';
+        if (dailyAlreadyLocked) {
+            html += `<div class="info-box alert">🔒 <b>${currentLang==='si'?'මෙම දිනයේ දිනපතා පැමිණීම දැනටමත් සලකුණු කර අගුළු දමා (LOCKED) ඇත!':'This date's daily attendance is already marked and LOCKED!'}</b> ${currentLang==='si'?'කිසිදු ගිණුමකින් එය වෙනස් කළ නොහැක.':'It cannot be modified from any account.'}</div>`;
+        }
+
         list.forEach(s => {
             const sid = String(s.studentId).trim();
-            const isSchoolAbsent = isSubjectPeriod && (dailyMap[sid] === 'Absent' || dailyMap[sid] === 'School Absent');
-            if (isSchoolAbsent) {
+            const dailyStatus = dailyMap[sid];
+            const isSchoolAbsent = isSubjectPeriod && (dailyStatus === 'Absent' || dailyStatus === 'School Absent');
+
+            if (dailyAlreadyLocked) {
+                const isPres = (dailyStatus === 'Present');
+                html += `<div class="student-row ${isPres ? '' : 'school-absent-row'}">
+                    <span><b>${escapeHtml(sid)}</b> - ${escapeHtml(s.name)} ${isPres ? '' : '<span class="badge badge-school-absent">Absent (Locked)</span>'}</span>
+                    <div class="att-toggle-wrap">
+                        <label class="att-switch">
+                            <input type="checkbox" ${isPres ? 'checked' : ''} disabled>
+                            <span class="att-slider"></span>
+                        </label>
+                        <span class="att-status-lbl ${isPres ? 'present' : 'school-absent'}">${isPres ? (currentLang==='si'?'පැමිණි (1)':'Present (1)') : (currentLang==='si'?'නොපැමිණි (0)':'Absent (0)')} 🔒</span>
+                    </div>
+                </div>`;
+            } else if (isSchoolAbsent) {
                 html += `<div class="student-row school-absent-row">
-                    <span><b>${escapeHtml(sid)}</b> - ${escapeHtml(s.name)} <span class="badge badge-school-absent">School Absent</span></span>
+                    <span><b>${escapeHtml(sid)}</b> - ${escapeHtml(s.name)} <span class="badge badge-school-absent">School Absent 🔒</span></span>
                     <div class="att-toggle-wrap">
                         <label class="att-switch">
                             <input type="checkbox" class="att-chk" data-id="${escapeHtml(sid)}" data-name="${escapeHtml(s.name)}" data-school-absent="true" disabled>
                             <span class="att-slider"></span>
                         </label>
-                        <span class="att-status-lbl school-absent">School Absent</span>
+                        <span class="att-status-lbl school-absent">${currentLang==='si'?'පාසල් නොපැමිණි (0)':'School Absent (0)'}</span>
                     </div>
                 </div>`;
             } else {
@@ -1962,7 +1988,7 @@
             }
         });
         container.innerHTML = html;
-        document.getElementById('saveAttendanceBtn').style.display = 'block';
+        saveBtn.style.display = dailyAlreadyLocked ? 'none' : 'block';
     }
 
     async function saveAttendance() {
@@ -1972,6 +1998,10 @@
         const period = document.getElementById('selectPeriod').value;
         const isDaily = (subject === 'Daily School Attendance' || period === 'Daily Attendance');
 
+        const dailyMapCheck = getLatestDailyStatusMap(date, grade);
+        if (isDaily && Object.keys(dailyMapCheck).length > 0) {
+            return showToast(currentLang==='si'?'🔒 මෙම දිනයේ දිනපතා පැමිණීම දැනටමත් LOCK කර ඇත! වෙනස් කළ නොහැක.':'🔒 Daily attendance for this date is LOCKED and cannot be modified.', 'error', 4500);
+        }
         DB.attendance = DB.attendance.filter(a => !(a.date === date && a.grade === grade && a.subject === subject && String(a.period) === String(period)));
 
         const dailyMap = getLatestDailyStatusMap(date, grade);
