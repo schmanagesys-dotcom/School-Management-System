@@ -657,7 +657,7 @@
     let currentLang = localStorage.getItem('smart_att_lang') || 'si';
     // Admin: ඔබගේ Google Apps Script Web App URL එක පහත උද්ධෘත ("") අතරට paste කර ගුරුවරුන්ට ලබා දෙන්න.
     // එවිට ගුරුවරුන්ට URL එක දැකීමට හෝ ඇතුළත් කිරීමට අවශ්‍ය නොවේ.
-    const DEFAULT_GAS_URL = "";
+    const DEFAULT_GAS_URL = "https://script.google.com/macros/s/AKfycbw8ppFB10LcdJ81d6iICVxl9xLg8tumRTinz5dte2PdWTAXrtZlX4MYPeFSu4jB-NTj/exec";
     let GAS_URL = localStorage.getItem('smart_att_gas_url') || DEFAULT_GAS_URL;
     let schoolConfig = JSON.parse(localStorage.getItem('smart_att_school_cfg') || '{"name":"Smart Attendance & Leave Tracker","sub":"School Attendance, Skippers & Leave System","logo":""}');
     let DB = JSON.parse(localStorage.getItem('smart_att_local_db') || '{"grades":["Grade 6","Grade 7","Grade 8","Grade 9","Grade 10","Grade 11"],"teachers":[],"students":[],"attendance":[],"leaves":[]}');
