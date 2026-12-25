@@ -951,7 +951,18 @@
         showToast(msg, 'auto');
     };
 
-    function saveLocalDB() { localStorage.setItem('smart_att_local_db', JSON.stringify(DB)); }
+    let lastLocalSaveTime = 0;
+    function saveLocalDB() {
+        lastLocalSaveTime = Date.now();
+        try {
+            localStorage.setItem('smart_att_local_db', JSON.stringify(DB));
+        } catch (e) {
+            console.error('localStorage save error:', e);
+            if (typeof showToast === 'function') {
+                showToast('⚠️ දත්ත local storage හි සුරැකීමේදී ගැටලුවක්: ' + e.message, 'warning', 5000);
+            }
+        }
+    }
 
     function changeLanguage(lang) {
         currentLang = lang;
@@ -1162,7 +1173,11 @@
     function saveSchoolSettings() { if (!requireRole(['principal'])) return;
         schoolConfig.name = document.getElementById('cfgSchoolName').value.trim() || 'Smart Attendance & Leave Tracker';
         schoolConfig.sub = document.getElementById('cfgSchoolSub').value.trim();
-        localStorage.setItem('smart_att_school_cfg', JSON.stringify(schoolConfig));
+        try {
+            localStorage.setItem('smart_att_school_cfg', JSON.stringify(schoolConfig));
+        } catch (e) {
+            return showToast('Logo file එක විශාල වැඩියි! කුඩා PNG/JPG එකක් තෝරන්න.', 'error', 5000);
+        }
         applySchoolConfigToUI();
         alert("Saved!");
     }
@@ -1285,6 +1300,7 @@
                 saveLocalDB();
                 populateDropdowns();
                 renderAll();
+                if (GAS_URL) apiCall('backupAll', { data: DB }, true);
                 const statusEl = document.getElementById('excelUploadStatus');
                 const msg = `✅ Upload සාර්ථකයි! ශ්‍රේණි: ${gAdded} | සිසුන්: ${sAdded} | ගුරුවරුන්: ${tAdded}`;
                 if (statusEl) statusEl.innerText = msg;
@@ -1350,6 +1366,7 @@
         saveLocalDB();
         populateDropdowns();
         renderGradesList();
+        if (GAS_URL) apiCall('backupAll', { data: DB }, true);
     }
 
     function renderGradesList() {
@@ -1388,6 +1405,9 @@
         if (!GAS_URL) {
             if (!silent) showToast("Configure Google Sheet URL in Settings.", 'warning');
             return;
+        }
+        if (silent && (Date.now() - lastLocalSaveTime < 10000)) {
+            return; // Avoid overwriting a just-saved local change before Sheet catches up
         }
         const res = await apiCall('getAll', {}, silent);
         if (res && res.status === 'success' && res.data) {
