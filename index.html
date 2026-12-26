@@ -756,6 +756,29 @@
                     <button class="btn btn-warning" onclick="backupAllToSheet()" data-i18n="backup_all_btn">☁️ Backup All Data</button>
                 </div>
             </div>
+
+            <div class="card">
+                <h3>🎟️ School Code Generator (Option B — Multi-Device Teacher Login)</h3>
+                <div class="info-box">GitHub සංස්කරණය නොකර, ඕනෑම device එකකින් ගුරුවරුන්ට ඔබේ Google Sheet එකට සම්බන්ධ වී log වීමට මෙම <b>School Code</b> එක ලබා දෙන්න.</div>
+                <div class="grid-2">
+                    <div class="form-group">
+                        <label>School Name</label>
+                        <input type="text" id="scSchoolName" placeholder="e.g. Mo/ABC National School">
+                    </div>
+                    <div class="form-group">
+                        <label>Apps Script Web App URL (/exec)</label>
+                        <input type="text" id="scGasUrl" placeholder="https://script.google.com/macros/s/.../exec">
+                    </div>
+                </div>
+                <button type="button" class="btn btn-success btn-full" onclick="generateSchoolCode()">⚡ School Code සාදන්න</button>
+                <div id="scResultBox" style="display:none; margin-top:10px;">
+                    <div class="form-group" style="margin-bottom:8px;">
+                        <label>School Code (ගුරුවරුන්ට යවන්න)</label>
+                        <input type="text" id="scOutputCode" readonly>
+                    </div>
+                    <button type="button" class="btn btn-primary btn-sm" onclick="copySchoolCode()">📋 Copy School Code</button>
+                </div>
+            </div>
             <div class="card">
                 <h3>🔗 <span data-i18n="link_gen_title">Shareable School Link Generator (?sheet=...)</span></h3>
                 <div class="info-box" data-i18n="link_gen_info">GitHub සංස්කරණය නොකර, වෙනත් පාසලකට තමන්ගේම Google Sheet URL එක සම්බන්ධ කළ shareable link එකක් මෙතැනින් සාදා Copy කරගන්න.</div>
@@ -1336,6 +1359,63 @@
         }
     }
 
+
+    /* ===== OPTION B: SCHOOL CODE ENCODE / DECODE & MULTI-DEVICE BINDING ===== */
+    function openTeacherLoginModal() {
+        const m = document.getElementById('teacherLoginModal');
+        if (m) {
+            const scInp = document.getElementById('loginSchoolCode');
+            if (scInp && !scInp.value && GAS_URL) {
+                scInp.value = encodeSchoolCode(GAS_URL, schoolConfig.name || '');
+            }
+            m.style.display = 'flex';
+        }
+    }
+    function closeTeacherLoginModal() {
+        const m = document.getElementById('teacherLoginModal');
+        if (m) m.style.display = 'none';
+    }
+    function encodeSchoolCode(gasUrl, schoolName) {
+        const payload = JSON.stringify({ u: String(gasUrl || '').trim(), n: String(schoolName || '').trim() });
+        const bytes = new TextEncoder().encode(payload);
+        let bin = '';
+        bytes.forEach(b => bin += String.fromCharCode(b));
+        return 'SM-' + btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    }
+    function decodeSchoolCode(code) {
+        const raw = String(code || '').trim();
+        if (!raw.startsWith('SM-')) return null;
+        let b64 = raw.slice(3).replace(/-/g, '+').replace(/_/g, '/');
+        while (b64.length % 4) b64 += '=';
+        const bin = atob(b64);
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        const jsonStr = new TextDecoder().decode(bytes);
+        return JSON.parse(jsonStr);
+    }
+    function generateSchoolCode() {
+        const gasUrl = (document.getElementById('scGasUrl')?.value || document.getElementById('cfgGasUrl')?.value || GAS_URL || '').trim();
+        const sName = (document.getElementById('scSchoolName')?.value || schoolConfig.name || '').trim();
+        if (!gasUrl || !gasUrl.startsWith('http')) {
+            return showToast('කරුණාකර වලංගු Apps Script Web App URL (/exec) එකක් ඇතුළත් කරන්න!', 'warning');
+        }
+        const code = encodeSchoolCode(gasUrl, sName);
+        const out = document.getElementById('scOutputCode');
+        const box = document.getElementById('scResultBox');
+        if (out) out.value = code;
+        if (box) box.style.display = 'block';
+        showToast('✅ School Code සාදන ලදී!', 'success');
+    }
+    function copySchoolCode() {
+        const inp = document.getElementById('scOutputCode');
+        if (!inp || !inp.value) return;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(inp.value).then(() => showToast('📋 School Code Copy විය!', 'success')).catch(() => { inp.select(); document.execCommand('copy'); showToast('📋 School Code Copy විය!', 'success'); });
+        } else {
+            inp.select(); document.execCommand('copy'); showToast('📋 School Code Copy විය!', 'success');
+        }
+    }
+
     function checkUrlSheetParam() {
         try {
             const params = new URLSearchParams(window.location.search);
@@ -1343,6 +1423,20 @@
             if (sheetUrl && sheetUrl.startsWith('http')) {
                 GAS_URL = sheetUrl;
                 localStorage.setItem('smart_att_gas_url', sheetUrl);
+            }
+            const schoolCodeParam = params.get('school') || params.get('code');
+            if (schoolCodeParam) {
+                try {
+                    const decoded = decodeSchoolCode(schoolCodeParam);
+                    if (decoded && decoded.u && decoded.u.startsWith('http')) {
+                        GAS_URL = decoded.u;
+                        localStorage.setItem('smart_att_gas_url', GAS_URL);
+                        if (decoded.n) {
+                            schoolConfig.name = decoded.n;
+                            localStorage.setItem('smart_att_school_cfg', JSON.stringify(schoolConfig));
+                        }
+                    }
+                } catch (err) {}
             }
         } catch (e) {}
     }
@@ -1380,6 +1474,8 @@
         if (document.getElementById('cfgSchoolName')) document.getElementById('cfgSchoolName').value = schoolConfig.name || '';
         if (document.getElementById('cfgSchoolSub')) document.getElementById('cfgSchoolSub').value = schoolConfig.sub || '';
         if (document.getElementById('cfgGasUrl')) document.getElementById('cfgGasUrl').value = GAS_URL;
+        if (document.getElementById('scGasUrl')) document.getElementById('scGasUrl').value = GAS_URL;
+        if (document.getElementById('scSchoolName')) document.getElementById('scSchoolName').value = schoolConfig.name || '';
     }
 
     function handleLogoUpload(input) {
@@ -1712,6 +1808,25 @@
         const u = document.getElementById('loginUserName').value.trim();
         const role = document.getElementById('loginRoleSelect').value;
         const p = document.getElementById('loginPassword').value.trim();
+        const scVal = (document.getElementById('loginSchoolCode')?.value || '').trim();
+        if (scVal) {
+            try {
+                const decoded = decodeSchoolCode(scVal);
+                if (decoded && decoded.u && decoded.u.startsWith('http')) {
+                    GAS_URL = decoded.u;
+                    localStorage.setItem('smart_att_gas_url', GAS_URL);
+                    localStorage.setItem('smart_att_school_code', scVal);
+                    if (decoded.n) {
+                        schoolConfig.name = decoded.n;
+                        localStorage.setItem('smart_att_school_cfg', JSON.stringify(schoolConfig));
+                    }
+                } else {
+                    return alert("වලංගු නොවන School Code එකකි!");
+                }
+            } catch (err) {
+                return alert("School Code කියවීමේදී දෝෂයක්!");
+            }
+        }
         if (!u || !p) return alert("Enter Username & Password");
 
         if (u === 'admin' && p === getAdminPassword() && role === 'principal') {
@@ -2863,6 +2978,38 @@
         setTimeout(() => win.print(), 400);
     }
 </script>
+
+
+    <!-- TEACHER ACCOUNT LOGIN MODAL (OPTION B: SCHOOL CODE + CREDENTIALS) -->
+    <div id="teacherLoginModal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.62); z-index:10000; justify-content:center; align-items:center; padding:15px;">
+        <div style="background:#fff; padding:24px; border-radius:14px; width:100%; max-width:410px; box-shadow:0 14px 36px rgba(0,0,0,0.32); border-top:5px solid #4f46e5;">
+            <h3 style="color:#4a148c; margin-bottom:12px;">👨‍🏫 Teacher Account Login</h3>
+            <div class="form-group">
+                <label>School Code (Admin දුන් කේතය)</label>
+                <input type="text" id="loginSchoolCode" placeholder="Paste School Code (e.g. SM-...)">
+            </div>
+            <div class="form-group">
+                <label>Teacher ID / Username</label>
+                <input type="text" id="loginUserName" placeholder="T001">
+            </div>
+            <div class="form-group">
+                <label>Role</label>
+                <select id="loginRoleSelect">
+                    <option value="class_teacher">Class Teacher</option>
+                    <option value="subject_teacher">Subject Teacher</option>
+                    <option value="principal">Principal / Admin</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Password</label>
+                <input type="password" id="loginPassword" placeholder="Password">
+            </div>
+            <div style="display:flex; gap:8px;">
+                <button type="button" class="btn btn-primary btn-full" onclick="login()">Login</button>
+                <button type="button" class="btn btn-danger btn-full" onclick="closeTeacherLoginModal()">Cancel</button>
+            </div>
+        </div>
+    </div>
 
 <!-- CHANGE PASSWORD MODAL -->
 <div id="changePasswordModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.55); z-index:10000; justify-content:center; align-items:center; padding:15px;">
