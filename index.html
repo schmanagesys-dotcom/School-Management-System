@@ -256,6 +256,43 @@
             transform: rotate(180deg);
         }
 
+    
+        /* MODERN CARD LOGIN UI + DARK MODE */
+        body.dark-mode { background: linear-gradient(135deg, #0b1021 0%, #1d1135 100%); color: #e2e8f0; }
+        body.dark-mode .container, body.dark-mode .card { background: #131b2e; color: #e2e8f0; border-color: #283554; }
+        body.dark-mode .form-group input, body.dark-mode .form-group select { background: #0d1424; color: #f1f5f9; border-color: #334155; }
+        body.dark-mode .modern-table thead { background: #231942; color: #e9d5ff; }
+        body.dark-mode .modern-table th, body.dark-mode .modern-table td { border-color: #283554; }
+        body.dark-mode .info-box { background: #1e1633; color: #e9d5ff; }
+        body.dark-mode .footer-credit { color: #94a3b8; border-color: #283554; }
+
+        .auth-shell { background: #eef4ff; min-height: 75vh; display: flex; align-items: center; justify-content: center; padding: 20px 12px; }
+        body.dark-mode .auth-shell { background: #090d1a; }
+        .auth-card { width: 100%; max-width: 500px; background: #f8faff; border-radius: 22px; padding: 26px 24px 20px; box-shadow: 0 18px 42px rgba(15, 23, 42, 0.14); border: 1px solid #dbeafe; }
+        body.dark-mode .auth-card { background: #131b2e; border-color: #283554; box-shadow: 0 18px 42px rgba(0, 0, 0, 0.45); }
+        .auth-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+        .lang-pills { display: inline-flex; background: #e2e8f0; padding: 4px; border-radius: 12px; gap: 2px; }
+        .lang-pill { border: none; background: transparent; padding: 6px 12px; border-radius: 9px; font-weight: 700; font-size: 0.85em; color: #1e293b; cursor: pointer; }
+        .lang-pill.active { background: #2563eb; color: #fff; }
+        .theme-btn { width: 40px; height: 40px; border-radius: 12px; border: 1px solid #cbd5e1; background: #fff; cursor: pointer; font-size: 1.1em; }
+        .brand-row { display: flex; align-items: center; justify-content: center; gap: 12px; margin-bottom: 18px; }
+        .brand-icon { width: 52px; height: 52px; border-radius: 14px; background: #fff; border: 1px solid #dbeafe; display: flex; align-items: center; justify-content: center; font-size: 1.5em; box-shadow: 0 4px 12px rgba(37,99,235,0.12); overflow: hidden; }
+        .brand-icon img { width: 100%; height: 100%; object-fit: contain; }
+        .auth-title { font-size: 1.55em; font-weight: 800; color: #0f172a; }
+        body.dark-mode .auth-title { color: #f8fafc; }
+        .logo-row { display: flex; gap: 8px; align-items: center; }
+        .logo-pick-btn { white-space: nowrap; padding: 10px 14px; border-radius: 10px; border: 1px solid #cbd5e1; background: #f1f5f9; color: #0f172a; font-weight: 700; cursor: pointer; font-size: 0.9em; }
+        .btn-google { background: #2563eb; color: #fff; border-radius: 12px; padding: 12px 16px; font-size: 1em; font-weight: 700; }
+        .btn-switch { background: #f1f5f9; color: #0f172a; border: 1px solid #cbd5e1; border-radius: 12px; padding: 10px 16px; font-weight: 700; }
+        .auth-divider { border: none; border-top: 1px solid #cbd5e1; margin: 14px 0; }
+        .auth-actions-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .btn-teacher-mode { background: #4f46e5; color: #fff; border-radius: 12px; padding: 12px 10px; font-weight: 700; font-size: 0.9em; }
+        .btn-results-mode { background: #0f9d58; color: #fff; border-radius: 12px; padding: 12px 10px; font-weight: 700; font-size: 0.9em; }
+        .auth-footer { text-align: center; margin-top: 16px; font-size: 0.85em; color: #64748b; font-weight: 600; }
+        .modal-backdrop { display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.62); z-index: 10000; justify-content: center; align-items: center; padding: 15px; }
+        .modal-box { background: #fff; padding: 24px; border-radius: 16px; width: 100%; max-width: 400px; box-shadow: 0 14px 36px rgba(0,0,0,0.3); border-top: 5px solid #4f46e5; }
+        body.dark-mode .modal-box { background: #131b2e; color: #f8fafc; }
+
     </style>
     <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
@@ -289,22 +326,66 @@
         </div>
     </div>
 
-    <!-- CLEAN LOGIN SCREEN -->
-    <div class="login-wrapper" id="loginScreen">
-        <div class="login-card">
-            <h2 data-i18n="login_title">පද්ධතියට පිවිසෙන්න</h2>
-            <div class="form-group">
-                <label data-i18n="username">Username / Teacher ID</label>
-                <input type="text" id="loginUserName" placeholder="Username / ID">
+    <!-- CLEAN LOGIN SCREEN (MODERN CARD UI) -->
+    <div class="auth-shell" id="loginScreen">
+        <div class="auth-card">
+            <div class="auth-top">
+<div></div>
+                <button type="button" class="theme-btn" onclick="toggleDarkMode()" title="Dark Mode">🌙</button>
             </div>
-            <div class="form-group" id="adminEmailGroup">
-                <label data-i18n="admin_email_label">Admin Google Email (Auto Sheet Link)</label>
-                <input type="email" id="loginAdminEmail" placeholder="example@gmail.com">
+
+            <div class="brand-row">
+                <div class="brand-icon" id="authBrandIcon">📱</div>
+                <div class="auth-title" id="authBrandTitle">Smart Attendance</div>
+            </div>
+
+            <div class="form-group">
+                <label data-i18n="school_name_logo">School Name &amp; Logo</label>
+                <div class="logo-row">
+                    <input type="text" id="authSchoolNameInput" placeholder="Enter your school name" oninput="syncAuthSchoolName(this.value)">
+                    <label class="logo-pick-btn" for="authLogoFileInput">🖼️ <span data-i18n="logo_btn">Logo</span></label>
+                    <input type="file" id="authLogoFileInput" accept="image/*" style="display:none;" onchange="handleAuthLogoUpload(this)">
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label data-i18n="google_email_label">Admin Google Email</label>
+                <input type="email" id="loginAdminEmail" placeholder="school@gmail.com">
+            </div>
+
+            <button type="button" class="btn btn-google btn-full" onclick="signInWithGoogleAccount()">
+                <span data-i18n="google_signin_btn">G Sign in with Google</span>
+            </button>
+
+            <button type="button" class="btn btn-switch btn-full" onclick="switchGoogleAccount()">
+                <span data-i18n="switch_account_btn">Switch Google Account</span>
+            </button>
+
+            <hr class="auth-divider">
+
+            <div>
+                <button type="button" class="btn btn-teacher-mode btn-full" onclick="openTeacherLoginModal()">
+                    👨‍🏫 <span data-i18n="teacher_login_btn">Teacher Login</span>
+                </button>
+            </div>
+
+            <button type="button" id="loginInstallBtn" class="btn btn-success btn-full" style="margin-top:8px; display:none;" onclick="installPWA()">📲 <span data-i18n="install_app">Install App</span></button>
+
+            <div class="auth-footer">© 2026 | Kelum Konara | Smart<span class="soft-green">Soft</span></div>
+        </div>
+    </div>
+
+    <!-- SEPARATE TEACHER ACCOUNT LOGIN MODAL -->
+    <div class="modal-backdrop" id="teacherLoginModal">
+        <div class="modal-box">
+            <h3 style="color:#4f46e5; margin-bottom:14px;">👨‍🏫 <span data-i18n="teacher_login_title">Teacher Account Login</span></h3>
+            <div class="form-group">
+                <label data-i18n="username">Teacher ID / Username</label>
+                <input type="text" id="loginUserName" placeholder="T001">
             </div>
             <div class="form-group">
                 <label data-i18n="role">Role</label>
-                <select id="loginRoleSelect" onchange="updateLoginRoleVisibility()">
-                    <option value="principal" data-i18n="role_principal">Principal / Admin</option>
+                <select id="loginRoleSelect">
                     <option value="class_teacher" data-i18n="role_class_teacher">Class Teacher</option>
                     <option value="subject_teacher" data-i18n="role_subject_teacher">Subject Teacher</option>
                 </select>
@@ -313,10 +394,10 @@
                 <label data-i18n="password">Password</label>
                 <input type="password" id="loginPassword" placeholder="Password">
             </div>
-            <button class="btn btn-primary btn-full" onclick="login()" data-i18n="login_btn">Login</button>
-            <button type="button" id="loginInstallBtn" class="btn btn-success btn-full" style="margin-top:8px; display:none;" onclick="installPWA()">📲 <span data-i18n="install_app">App Icon Install කරන්න</span></button>
-            <button type="button" id="googleSignInBtn" class="btn btn-info btn-full" style="margin-top:8px;" onclick="signInWithGoogleAccount()">G <span data-i18n="google_signin_btn">Sign in with Google</span></button>
-
+            <div style="display:flex; gap:8px;">
+                <button type="button" class="btn btn-primary btn-full" onclick="login()" data-i18n="login_btn">Login</button>
+                <button type="button" class="btn btn-danger btn-full" onclick="closeTeacherLoginModal()" data-i18n="cancel_btn">Cancel</button>
+            </div>
         </div>
     </div>
 
@@ -1067,6 +1148,7 @@
         });
         document.documentElement.lang = lang;
         document.getElementById('langSwitcher').value = lang;
+        ['si','en','ta'].forEach(c => { const p = document.getElementById('pill-' + c); if (p) p.classList.toggle('active', c === lang); });
 
         // Translate summary bar labels
         const totalBar = document.getElementById('dash-total-summary-bar');
@@ -1205,7 +1287,7 @@
     /* ===== GOOGLE ACCOUNT EMAIL LOGIN & AUTO 'school management system' SHEET BINDING ===== */
     // Google Cloud Console -> APIs & Services -> Credentials -> OAuth 2.0 Client ID (Web application)
     const GOOGLE_CLIENT_ID = ""; // Optional: Add your OAuth Client ID here
-    const SHEET_TARGET_NAME = "school management system";
+    const SHEET_TARGET_NAME = "School Management System";
     let googleAccessToken = "";
     let tokenClient = null;
 
@@ -1213,97 +1295,177 @@
         return "smart_att_email_cfg_" + String(email || "").trim().toLowerCase();
     }
 
-    function signInWithGoogleAccount() {
-        const role = document.getElementById('loginRoleSelect')?.value || 'principal';
-        if (role !== 'principal') {
-            return showToast('Sign in with Google පහසුකම Admin (Principal) සඳහා පමණි.', 'warning');
-        }
-        const emailInput = (document.getElementById('loginAdminEmail') ? document.getElementById('loginAdminEmail').value : '').trim().toLowerCase();
 
-        // If OAuth Client ID is NOT configured, log in directly with the provided Google Email
-        if (!GOOGLE_CLIENT_ID) {
-            if (!emailInput) {
-                document.getElementById('loginAdminEmail')?.focus();
-                return showToast('කරුණාකර ඔබේ Google Email එක ඇතුළත් කර Login වන්න.', 'warning');
-            }
-            localStorage.setItem('smart_att_last_admin_email', emailInput);
-            const saved = JSON.parse(localStorage.getItem(getEmailProfileKey(emailInput)) || "null");
-            if (saved && saved.gasUrl) {
-                GAS_URL = saved.gasUrl;
-                localStorage.setItem('smart_att_gas_url', GAS_URL);
-            }
-            currentUser = {
-                id: 'ADMIN',
-                name: emailInput,
-                role: 'principal',
-                subject: 'Administration',
-                designation: 'විදුහල්පති',
-                assignedClass: ''
-            };
-            startApp();
-            showToast(`✅ ${emailInput} ලෙස සාර්ථකව පිවිසුණි!`, 'success', 3500);
+    function toggleDarkMode() {
+        document.body.classList.toggle('dark-mode');
+        localStorage.setItem('smart_att_dark', document.body.classList.contains('dark-mode') ? '1' : '0');
+    }
+    function openTeacherLoginModal() {
+        const m = document.getElementById('teacherLoginModal');
+        if (m) m.style.display = 'flex';
+    }
+    function closeTeacherLoginModal() {
+        const m = document.getElementById('teacherLoginModal');
+        if (m) m.style.display = 'none';
+    }
+    function switchGoogleAccount() {
+        googleAccessToken = '';
+        localStorage.removeItem('smart_att_last_admin_email');
+        const emailEl = document.getElementById('loginAdminEmail');
+        if (emailEl) { emailEl.value = ''; emailEl.focus(); }
+        if (GOOGLE_CLIENT_ID) {
+            signInWithGoogleAccount();
+        } else {
+            showToast('වෙනත් Google Email එකක් ඇතුළත් කර Sign in with Google ඔබන්න.', 'info', 4000);
+        }
+    }
+    function syncAuthSchoolName(val) {
+        schoolConfig.name = val || 'Smart Attendance & Leave Tracker';
+        localStorage.setItem('smart_att_school_cfg', JSON.stringify(schoolConfig));
+        const t = document.getElementById('authBrandTitle');
+        if (t) t.innerText = val.trim() || 'Smart Attendance';
+    }
+    function handleAuthLogoUpload(input) {
+        const file = input.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = e => {
+            schoolConfig.logo = e.target.result;
+            localStorage.setItem('smart_att_school_cfg', JSON.stringify(schoolConfig));
+            applySchoolConfigToUI();
+        };
+        reader.readAsDataURL(file);
+    }
+
+    function showManualAppsScriptGuide(email, sheetUrl) {
+        const modal = document.getElementById('manualScriptModal');
+        if (!modal) return;
+        const emailEl = document.getElementById('msAdminEmail');
+        const nameEl = document.getElementById('msSheetName');
+        const urlInp = document.getElementById('msGasUrlInput');
+        if (emailEl) emailEl.innerText = email || '-';
+        if (nameEl) nameEl.innerText = sheetUrl || SHEET_TARGET_NAME;
+        if (urlInp) urlInp.value = GAS_URL || '';
+        modal.style.display = 'flex';
+    }
+
+    function closeManualAppsScriptGuide() {
+        const modal = document.getElementById('manualScriptModal');
+        if (modal) modal.style.display = 'none';
+    }
+
+    function saveManualAppsScriptUrl() {
+        const email = (localStorage.getItem('smart_att_last_admin_email') || document.getElementById('loginAdminEmail')?.value || '').trim().toLowerCase();
+        const url = (document.getElementById('msGasUrlInput')?.value || '').trim();
+        if (!url || !url.startsWith('http')) {
+            return showToast('කරුණාකර වලංගු Apps Script Web App URL (/exec) එකක් ඇතුළත් කරන්න.', 'warning');
+        }
+        GAS_URL = url;
+        localStorage.setItem('smart_att_gas_url', url);
+        if (document.getElementById('cfgGasUrl')) document.getElementById('cfgGasUrl').value = url;
+        if (email) {
+            const existing = JSON.parse(localStorage.getItem(getEmailProfileKey(email)) || "{}");
+            existing.email = email;
+            existing.sheetName = SHEET_TARGET_NAME;
+            existing.gasUrl = url;
+            localStorage.setItem(getEmailProfileKey(email), JSON.stringify(existing));
+        }
+        closeManualAppsScriptGuide();
+        currentUser = {
+            id: 'ADMIN',
+            name: email || 'Principal / Admin',
+            role: 'principal',
+            subject: 'Administration',
+            designation: 'විදුහල්පති',
+            assignedClass: ''
+        };
+        startApp();
+        syncAllData(true);
+        showToast('✅ Apps Script URL සුරැකිණි! Sheet Tabs සකසමින් පවතී.', 'success');
+    }
+
+    function signInWithGoogleAccount() {
+        const emailInput = (document.getElementById('loginAdminEmail') ? document.getElementById('loginAdminEmail').value : '').trim().toLowerCase();
+        if (!emailInput || !emailInput.includes('@')) {
+            document.getElementById('loginAdminEmail')?.focus();
+            return showToast('කරුණාකර වලංගු Gmail ලිපිනයක් ඇතුළත් කරන්න.', 'warning');
+        }
+
+        localStorage.setItem('smart_att_last_admin_email', emailInput);
+        const saved = JSON.parse(localStorage.getItem(getEmailProfileKey(emailInput)) || "null");
+        if (saved && saved.gasUrl) {
+            GAS_URL = saved.gasUrl;
+            localStorage.setItem('smart_att_gas_url', GAS_URL);
+        }
+
+        // Real Google OAuth flow when Client ID is configured -> auto-find/create "School Management System"
+        if (GOOGLE_CLIENT_ID && typeof google !== 'undefined' && google.accounts && google.accounts.oauth2) {
+            tokenClient = google.accounts.oauth2.initTokenClient({
+                client_id: GOOGLE_CLIENT_ID,
+                scope: 'https://www.googleapis.com/auth/drive.file https://www.googleapis.com/auth/spreadsheets https://www.googleapis.com/auth/userinfo.email',
+                hint: emailInput,
+                callback: async (tokenResponse) => {
+                    if (tokenResponse.error) {
+                        return showToast('Google Sign-In Error: ' + tokenResponse.error, 'error');
+                    }
+                    googleAccessToken = tokenResponse.access_token;
+                    try {
+                        const userRes = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
+                            headers: { Authorization: `Bearer ${googleAccessToken}` }
+                        });
+                        const userInfo = await userRes.json();
+                        const email = (userInfo.email || emailInput).trim().toLowerCase();
+                        if (document.getElementById('loginAdminEmail')) document.getElementById('loginAdminEmail').value = email;
+                        localStorage.setItem('smart_att_last_admin_email', email);
+                        const createdInfo = await initGoogleSheetByEmail(email);
+                        const sheetUrl = createdInfo && createdInfo.spreadsheetUrl ? createdInfo.spreadsheetUrl : SHEET_TARGET_NAME;
+                        if (GAS_URL) {
+                            currentUser = { id: 'ADMIN', name: email, role: 'principal', subject: 'Administration', designation: 'විදුහල්පති', assignedClass: '' };
+                            startApp();
+                            await syncAllData(true);
+                        } else {
+                            showManualAppsScriptGuide(email, sheetUrl);
+                        }
+                    } catch (err) {
+                        showToast('Google Account පරීක්ෂාවේදී දෝෂයක්: ' + err.message, 'error');
+                    }
+                }
+            });
+            tokenClient.requestAccessToken({ prompt: 'select_account' });
             return;
         }
 
-        // If OAuth Client ID IS configured, use Google Identity Services OAuth popup
-        if (typeof google === 'undefined' || !google.accounts || !google.accounts.oauth2) {
-            return showToast('Google Sign-In library load වී නැත. අන්තර්ජාල සබඳතාව පරීක්ෂා කරන්න.', 'error');
+        // Without OAuth Client ID: open manual Apps Script setup modal for "School Management System"
+        if (GAS_URL) {
+            currentUser = { id: 'ADMIN', name: emailInput, role: 'principal', subject: 'Administration', designation: 'විදුහල්පති', assignedClass: '' };
+            startApp();
+            syncAllData(true);
+        } else {
+            showManualAppsScriptGuide(emailInput, SHEET_TARGET_NAME);
         }
-        tokenClient = google.accounts.oauth2.initTokenClient({
-            client_id: GOOGLE_CLIENT_ID,
-            scope: 'https://www.googleapis.com/auth/drive.file https://www.googleapis.com/auth/spreadsheets https://www.googleapis.com/auth/userinfo.email',
-            callback: async (tokenResponse) => {
-                if (tokenResponse.error) {
-                    return showToast('Google Sign-In Error: ' + tokenResponse.error, 'error');
-                }
-                googleAccessToken = tokenResponse.access_token;
-                try {
-                    const userRes = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
-                        headers: { Authorization: `Bearer ${googleAccessToken}` }
-                    });
-                    const userInfo = await userRes.json();
-                    const email = (userInfo.email || emailInput || '').trim().toLowerCase();
-                    if (document.getElementById('loginAdminEmail')) document.getElementById('loginAdminEmail').value = email;
-                    localStorage.setItem('smart_att_last_admin_email', email);
-                    await initGoogleSheetByEmail(email);
-                    currentUser = {
-                        id: 'ADMIN',
-                        name: email || 'Principal / Admin',
-                        role: 'principal',
-                        subject: 'Administration',
-                        designation: 'විදුහල්පති',
-                        assignedClass: ''
-                    };
-                    startApp();
-                } catch (err) {
-                    showToast('Google Account පරීක්ෂාවේදී දෝෂයක්: ' + err.message, 'error');
-                }
-            }
-        });
-        tokenClient.requestAccessToken();
     }
 
     async function initGoogleSheetByEmail(email) {
         const cleanEmail = String(email || "").trim().toLowerCase();
-        if (!cleanEmail) return;
+        if (!cleanEmail) return null;
 
-        // 1. Restore saved mapping for this Admin Email if present
         const saved = JSON.parse(localStorage.getItem(getEmailProfileKey(cleanEmail)) || "null");
         if (saved && saved.gasUrl) {
             GAS_URL = saved.gasUrl;
             localStorage.setItem("smart_att_gas_url", GAS_URL);
         }
 
-        // 2. If OAuth token exists, find or create "school management system" spreadsheet automatically
-        if (!googleAccessToken) return;
+        if (!googleAccessToken) return saved;
 
         const q = encodeURIComponent(`name = '${SHEET_TARGET_NAME}' and mimeType = 'application/vnd.google-apps.spreadsheet' and trashed = false`);
-        const searchRes = await fetch(`https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id,name)`, {
+        const searchRes = await fetch(`https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id,name,webViewLink)`, {
             headers: { Authorization: `Bearer ${googleAccessToken}` }
         });
         const searchData = await searchRes.json();
 
-        let spreadsheetId = searchData.files && searchData.files[0] ? searchData.files[0].id : "";
+        let fileObj = searchData.files && searchData.files[0] ? searchData.files[0] : null;
+        let spreadsheetId = fileObj ? fileObj.id : "";
+        let spreadsheetUrl = fileObj ? fileObj.webViewLink : "";
 
         if (!spreadsheetId) {
             const createRes = await fetch("https://sheets.googleapis.com/v4/spreadsheets", {
@@ -1326,17 +1488,22 @@
             });
             const created = await createRes.json();
             spreadsheetId = created.spreadsheetId || "";
+            spreadsheetUrl = created.spreadsheetUrl || (spreadsheetId ? `https://docs.google.com/spreadsheets/d/${spreadsheetId}` : "");
         }
 
         if (spreadsheetId) {
-            localStorage.setItem(getEmailProfileKey(cleanEmail), JSON.stringify({
+            const profile = {
                 email: cleanEmail,
                 spreadsheetId,
+                spreadsheetUrl,
                 sheetName: SHEET_TARGET_NAME,
                 gasUrl: GAS_URL || ""
-            }));
-            showToast(`✅ '${SHEET_TARGET_NAME}' Google Sheet එක auto සම්බන්ධ විය (${cleanEmail})`, "success", 5000);
+            };
+            localStorage.setItem(getEmailProfileKey(cleanEmail), JSON.stringify(profile));
+            showToast(`✅ '${SHEET_TARGET_NAME}' Google Sheet සූදානම් (${cleanEmail})`, "success", 4500);
+            return profile;
         }
+        return saved;
     }
 
     function checkUrlSheetParam() {
@@ -1801,6 +1968,7 @@
     }
 
     function startApp() {
+        closeTeacherLoginModal();
         document.getElementById('loginScreen').style.display = 'none';
         document.getElementById('appContent').style.display = 'block';
         document.getElementById('logoutBtn').style.display = 'inline-block';
@@ -2652,7 +2820,32 @@
                 <div>.........................................<br><b>අංශ ප්‍රධාන / නියෝජ්‍ය විදුහල්පති</b></div>
                 <div>.........................................<br><b>විදුහල්පතිගේ අත්සන හා නිල මුද්‍රාව</b></div>
             </div>
-        </body></html>`);
+        
+<!-- MANUAL APPS SCRIPT SETUP MODAL (AFTER LOGIN) -->
+<div class="modal-backdrop" id="manualScriptModal">
+    <div class="modal-box" style="max-width:460px;">
+        <h3 style="color:#4a148c; margin-bottom:10px;">📄 School Management System — Apps Script Setup</h3>
+        <div class="info-box" style="margin-bottom:12px;">
+            <b>Gmail:</b> <span id="msAdminEmail">-</span><br>
+            <b>Sheet:</b> <span id="msSheetName">School Management System</span>
+        </div>
+        <ol style="font-size:0.86em; line-height:1.55; padding-left:18px; margin-bottom:12px; color:#334155;">
+            <li>Google Drive / Sheets තුළ <b>School Management System</b> sheet එක විවෘත කරන්න (OAuth සක්‍රීය නම් auto හැදී ඇත).</li>
+            <li><b>Extensions → Apps Script</b> වෙත ගොස් <code>code.js</code> paste කර <b>Save</b> කරන්න.</li>
+            <li><b>Deploy → New deployment → Web app</b> (Execute as: Me, Who has access: Anyone) ලෙස deploy කර ලැබෙන <b>/exec URL</b> එක පහත paste කරන්න.</li>
+        </ol>
+        <div class="form-group">
+            <label>Apps Script Web App URL (/exec)</label>
+            <input type="text" id="msGasUrlInput" placeholder="https://script.google.com/macros/s/.../exec">
+        </div>
+        <div style="display:flex; gap:8px;">
+            <button type="button" class="btn btn-success btn-full" onclick="saveManualAppsScriptUrl()">Save &amp; Continue</button>
+            <button type="button" class="btn btn-danger btn-full" onclick="closeManualAppsScriptGuide()">Close</button>
+        </div>
+    </div>
+</div>
+
+</body></html>`);
         win.document.close();
         win.focus();
         setTimeout(() => win.print(), 450);
