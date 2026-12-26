@@ -221,6 +221,41 @@
         .att-status-lbl.absent { color: #c62828; }
         .att-status-lbl.school-absent { color: #b71c1c; }
 
+    
+        /* COLLAPSIBLE DASHBOARD CARDS */
+        .collapsible-card .card-toggle-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+            user-select: none;
+            margin-bottom: 0;
+        }
+        .collapsible-card .card-toggle-header h3 {
+            margin-bottom: 0;
+        }
+        .collapsible-card .toggle-arrow {
+            font-size: 0.9em;
+            color: #4a148c;
+            background: #f3e5f5;
+            padding: 3px 10px;
+            border-radius: 12px;
+            font-weight: bold;
+            transition: transform 0.2s ease;
+        }
+        .collapsible-card .card-body-collapse {
+            display: none;
+            margin-top: 14px;
+            border-top: 1px solid #eee;
+            padding-top: 12px;
+        }
+        .collapsible-card.open .card-body-collapse {
+            display: block;
+        }
+        .collapsible-card.open .toggle-arrow {
+            transform: rotate(180deg);
+        }
+
     </style>
 </head>
 <body>
@@ -316,8 +351,12 @@
                 <span style="color:#4a148c;">📝 අද ලකුණු කළ මුළු කාලච්ඡේද: <b id="dash-total-periods-today">0</b></span>
             </div>
 
-            <div class="card">
-                <h3>📋 <span data-i18n="today_att_summary_title">අද දින පන්ති අනුව පැමිණීමේ සාරාංශය</span></h3>
+            <div class="card collapsible-card">
+                <div class="card-toggle-header" onclick="toggleDashboardCard(this)">
+                    <h3>📋 <span data-i18n="today_att_summary_title">අද දින පන්ති අනුව පැමිණීමේ සාරාංශය</span></h3>
+                    <span class="toggle-arrow">▼</span>
+                </div>
+                <div class="card-body-collapse">
                 <div style="overflow-x:auto;">
                     <table class="modern-table">
                         <thead>
@@ -331,10 +370,15 @@
                         <tbody id="dashClassSummaryBody"><tr><td colspan="4" style="text-align:center;">-</td></tr></tbody>
                     </table>
                 </div>
-            </div>
+                            </div>
+</div>
 
-            <div class="card">
-                <h3>👨‍🏫 <span data-i18n="dash_teacher_periods_title">අද දින ගුරුවරුන්ගේ පැමිණීම සහ කාලච්ඡේද ලකුණු කිරීමේ වාර්තාව</span></h3>
+            <div class="card collapsible-card">
+                <div class="card-toggle-header" onclick="toggleDashboardCard(this)">
+                    <h3>👨‍🏫 <span data-i18n="dash_teacher_periods_title">අද දින ගුරුවරුන්ගේ පැමිණීම සහ කාලච්ඡේද ලකුණු කිරීමේ වාර්තාව</span></h3>
+                    <span class="toggle-arrow">▼</span>
+                </div>
+                <div class="card-body-collapse">
                 <div style="overflow-x:auto;">
                     <table class="modern-table">
                         <thead>
@@ -349,11 +393,16 @@
                         <tbody id="dashTeacherPeriodsBody"><tr><td colspan="5" style="text-align:center;">-</td></tr></tbody>
                     </table>
                 </div>
-            </div>
+                            </div>
+</div>
 
 
-            <div class="card">
-                <h3 style="color:#c62828;">🔍 <span data-i18n="absent_filter_title">නොපැමිණි සිසුන් Filter කර බැලීම (Absent Students Filter)</span></h3>
+            <div class="card collapsible-card">
+                <div class="card-toggle-header" onclick="toggleDashboardCard(this)">
+                    <h3 style="color:#c62828;">🔍 <span data-i18n="absent_filter_title">නොපැමිණි සිසුන් Filter කර බැලීම (Absent Students Filter)</span></h3>
+                    <span class="toggle-arrow">▼</span>
+                </div>
+                <div class="card-body-collapse">
                 <div class="grid-3" style="align-items:end;">
                     <div class="form-group">
                         <label data-i18n="date">Date</label>
@@ -381,10 +430,15 @@
                         <tbody id="dashAbsentFilterBody"><tr><td colspan="5" style="text-align:center;">-</td></tr></tbody>
                     </table>
                 </div>
-            </div>
+                            </div>
+</div>
 
-            <div class="card">
-                <h3 style="color:#c62828;">⚠️ <span data-i18n="dash_skippers_title">අද දින Skippers ලැයිස්තුව (නම සහ පන්තිය)</span></h3>
+            <div class="card collapsible-card">
+                <div class="card-toggle-header" onclick="toggleDashboardCard(this)">
+                    <h3 style="color:#c62828;">⚠️ <span data-i18n="dash_skippers_title">අද දින Skippers ලැයිස්තුව (නම සහ පන්තිය)</span></h3>
+                    <span class="toggle-arrow">▼</span>
+                </div>
+                <div class="card-body-collapse">
                 <div style="overflow-x:auto;">
                     <table class="modern-table">
                         <thead>
@@ -399,20 +453,30 @@
                         <tbody id="dashSkippersListBody"><tr><td colspan="5" style="text-align:center;">-</td></tr></tbody>
                     </table>
                 </div>
-            </div>
+                            </div>
+</div>
 
-            <div class="card">
-                <h3>📩 <span data-i18n="pending_leaves_title">අනුමත කිරීමට ඇති නිවාඩු ඉල්ලුම්පත්‍ර</span></h3>
+            <div class="card collapsible-card">
+                <div class="card-toggle-header" onclick="toggleDashboardCard(this)">
+                    <h3>📩 <span data-i18n="pending_leaves_title">අනුමත කිරීමට ඇති නිවාඩු ඉල්ලුම්පත්‍ර</span></h3>
+                    <span class="toggle-arrow">▼</span>
+                </div>
+                <div class="card-body-collapse">
                 <div style="overflow-x:auto;">
                     <table class="modern-table">
                         <thead><tr><th data-i18n="th_teacher_sub">ගුරුවරයා / විෂය</th><th data-i18n="th_leave_details">නිවාඩු වර්ගය / දිනය / හේතුව</th><th style="text-align:right;" data-i18n="th_action">ක්‍රියාමාර්ගය</th></tr></thead>
                         <tbody id="adminLeaveRequestsBody"><tr><td colspan="3" style="text-align:center;">-</td></tr></tbody>
                     </table>
                 </div>
-            </div>
+                            </div>
+</div>
 
-            <div class="card">
-                <h3>📊 <span data-i18n="leave_summary_title">ගුරු නිවාඩු සාරාංශය (Approved Leaves)</span></h3>
+            <div class="card collapsible-card">
+                <div class="card-toggle-header" onclick="toggleDashboardCard(this)">
+                    <h3>📊 <span data-i18n="leave_summary_title">ගුරු නිවාඩු සාරාංශය (Approved Leaves)</span></h3>
+                    <span class="toggle-arrow">▼</span>
+                </div>
+                <div class="card-body-collapse">
                 <div style="overflow-x:auto;">
                     <table class="modern-table">
                         <thead><tr><th data-i18n="th_name">නම</th><th>Casual (21)</th><th>Sick (20)</th><th>Duty</th><th>Short (Mo: 2)</th></tr></thead>
@@ -420,7 +484,8 @@
                     </table>
                 </div>
             </div>
-        </div>
+                        </div>
+</div>
 
         <!-- MARK ATTENDANCE -->
         <div class="tab-content" id="attendance">
@@ -1486,7 +1551,17 @@
                 grades: Array.isArray(res.data.grades) && res.data.grades.length ? res.data.grades.map(x => x.grade || x) : (DB.grades || []),
                 teachers: Array.isArray(res.data.teachers) ? (res.data.teachers.length ? res.data.teachers : (DB.teachers || [])) : (DB.teachers || []),
                 students: Array.isArray(res.data.students) ? (res.data.students.length ? res.data.students : (DB.students || [])) : (DB.students || []),
-                attendance: Array.isArray(res.data.attendance) && res.data.attendance.length ? res.data.attendance.map(r => ({...r, date: normDate(r.date)})) : (DB.attendance || []),
+                attendance: (() => {
+                    const remote = Array.isArray(res.data.attendance) ? res.data.attendance.map(r => ({...r, date: normDate(r.date)})) : [];
+                    const local = Array.isArray(DB.attendance) ? DB.attendance.map(r => ({...r, date: normDate(r.date)})) : [];
+                    const mergedMap = {};
+                    remote.forEach(r => { mergedMap[`${r.date}|${r.grade}|${r.subject}|${r.period}|${r.studentId}`] = r; });
+                    local.forEach(r => {
+                        const k = `${r.date}|${r.grade}|${r.subject}|${r.period}|${r.studentId}`;
+                        if (!mergedMap[k]) mergedMap[k] = r;
+                    });
+                    return Object.values(mergedMap);
+                })(),
                 teacherAttendance: Array.isArray(res.data.teacherAttendance) && res.data.teacherAttendance.length ? res.data.teacherAttendance.map(r => ({...r, date: normDate(r.date)})) : (DB.teacherAttendance || []),
                 leaves: Array.isArray(res.data.leaves) ? (res.data.leaves.length ? res.data.leaves : (DB.leaves || [])) : (DB.leaves || [])
             };
@@ -1649,6 +1724,12 @@
     }, 15000);
 
     function logout() { location.reload(); }
+
+    function toggleDashboardCard(headerEl) {
+        const card = headerEl.closest('.collapsible-card');
+        if (card) card.classList.toggle('open');
+    }
+
     function showTab(id) {
         document.querySelectorAll('.tab-content').forEach(e => e.style.display = 'none');
         document.querySelectorAll('.nav-tab').forEach(e => e.classList.remove('active'));
@@ -1795,7 +1876,8 @@
         const dSkipBody = document.getElementById('dashSkippersListBody');
         if (dSkipBody) {
             if (!todaySkippersList.length) {
-                dSkipBody.innerHTML = '<tr><td colspan="5" style="text-align:center; color:#2e7d32;"><b>අද දින Skippers හමු නොවීය!</b></td></tr>';
+                const noSkipMsg = currentLang === 'si' ? 'අද දින Skippers හමු නොවීය!' : (currentLang === 'ta' ? 'இன்று Skippers யாரும் இல்லை!' : 'No skippers found today!');
+                dSkipBody.innerHTML = `<tr><td colspan="5" style="text-align:center; color:#2e7d32;"><b>${noSkipMsg}</b></td></tr>`;
             } else {
                 dSkipBody.innerHTML = '';
                 todaySkippersList.forEach(s => {
