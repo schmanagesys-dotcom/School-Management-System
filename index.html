@@ -756,28 +756,7 @@
                     <button class="btn btn-warning" onclick="backupAllToSheet()" data-i18n="backup_all_btn">☁️ Backup All Data</button>
                 </div>
             </div>
-            <div class="card">
-                <h3>🔗 <span data-i18n="link_gen_title">Shareable School Link Generator (?sheet=...)</span></h3>
-                <div class="info-box" data-i18n="link_gen_info">GitHub සංස්කරණය නොකර, වෙනත් පාසලකට තමන්ගේම Google Sheet URL එක සම්බන්ධ කළ shareable link එකක් මෙතැනින් සාදා Copy කරගන්න.</div>
-                <div class="grid-2">
-                    <div class="form-group">
-                        <label>School Name (Optional)</label>
-                        <input type="text" id="lgSchoolName" placeholder="e.g. Mo/ABC National School">
-                    </div>
-                    <div class="form-group">
-                        <label>School Apps Script Web App URL (/exec)</label>
-                        <input type="text" id="lgGasUrl" placeholder="https://script.google.com/macros/s/.../exec">
-                    </div>
-                </div>
-                <button class="btn btn-primary btn-full" onclick="generateSchoolLink()">⚡ Link එක සාදන්න (Generate School Link)</button>
-                <div id="lgResultBox" style="display:none; margin-top:12px;">
-                    <div class="form-group" style="margin-bottom:8px;">
-                        <label>Shareable Link (මෙය පාසලේ Admin ට පමණක් යවන්න)</label>
-                        <input type="text" id="lgOutputUrl" readonly>
-                    </div>
-                    <button class="btn btn-success btn-sm" onclick="copySchoolLink()">📋 Copy Link</button>
-                </div>
-            </div>
+            
         </div>
     </div>
 
@@ -1712,18 +1691,49 @@
         const u = document.getElementById('loginUserName').value.trim();
         const role = document.getElementById('loginRoleSelect').value;
         const p = document.getElementById('loginPassword').value.trim();
+        const email = (document.getElementById('loginAdminEmail')?.value || '').trim().toLowerCase();
+
+        if (email) {
+            localStorage.setItem('smart_att_last_admin_email', email);
+            const saved = JSON.parse(localStorage.getItem(getEmailProfileKey(email)) || "null");
+            if (saved && saved.gasUrl && !GAS_URL) {
+                GAS_URL = saved.gasUrl;
+                localStorage.setItem('smart_att_gas_url', GAS_URL);
+            }
+        }
+
         if (!u || !p) return alert("Enter Username & Password");
 
         if (u === 'admin' && p === getAdminPassword() && role === 'principal') {
             currentUser = { id: 'ADMIN', name: 'Principal / Admin', role: 'principal', subject: 'Administration', designation: 'විදුහල්පති', assignedClass: '' };
-            if (GAS_URL) await syncAllData();
+            if (GAS_URL) await syncAllData(true);
             startApp();
             return;
         }
 
         if (GAS_URL) {
-            try { await syncAllData(); } catch (err) { console.warn('Sync skipped:', err); }
+            const vRes = await apiCall('verifyTeacher', { teacherId: u, password: p }, true);
+            if (vRes && vRes.status === 'success' && vRes.teacher) {
+                const t = vRes.teacher;
+                const tRole = String(t.role || '').trim().toLowerCase();
+                if (tRole && tRole !== String(role).trim().toLowerCase()) {
+                    return alert(`Role mismatch! Account Role: ${t.role}`);
+                }
+                currentUser = {
+                    id: t.teacherId,
+                    name: t.name,
+                    role: t.role || role,
+                    subject: t.subject || '',
+                    designation: t.designation || 'ගුරු',
+                    assignedClass: t.assignedClass || ''
+                };
+                await syncAllData(true);
+                startApp();
+                return;
+            }
+            try { await syncAllData(true); } catch (err) {}
         }
+
         const uNorm = u.toLowerCase();
         const pNorm = p.trim();
         const roleNorm = String(role || '').trim().toLowerCase();
@@ -1732,41 +1742,18 @@
             const tName = String(t.name || '').trim().toLowerCase();
             const tPwd = String(t.password || '').trim();
             const tRole = String(t.role || '').trim().toLowerCase();
-            const userMatch = (tId === uNorm || tName === uNorm);
-            const pwdMatch = (tPwd === pNorm);
-            const roleMatch = (tRole === roleNorm || !tRole);
-            return userMatch && pwdMatch && roleMatch;
+            return (tId === uNorm || tName === uNorm) && tPwd === p && (!tRole || tRole === roleNorm);
         });
         if (!found) {
-            const userOnly = (DB.teachers || []).find(t =>
-                String(t.teacherId || '').trim().toLowerCase() === uNorm ||
-                String(t.name || '').trim().toLowerCase() === uNorm
-            );
-            if (!userOnly) {
-                return alert(currentLang === 'si'
-                    ? "ගුරු ගිණුම හමු නොවීය! Teacher ID / නම පරීක්ෂා කරන්න."
-                    : currentLang === 'ta'
-                    ? "ஆசிரியர் கணக்கு கிடைக்கவில்லை! ID / பெயரைச் சரிபார்க்கவும்."
-                    : "Teacher account not found! Check Teacher ID / Name.");
-            }
-            if (String(userOnly.password || '').trim() !== pNorm) {
-                return alert(currentLang === 'si'
-                    ? "මුරපදය වැරදියි! කරුණාකර නැවත පරීක්ෂා කරන්න."
-                    : currentLang === 'ta'
-                    ? "கடவுச்சொல் தவறானது!"
-                    : "Incorrect password!");
-            }
             return alert(currentLang === 'si'
-                ? `තෝරාගත් භූමිකාව (Role) වැරදියි! මෙම ගිණුමේ Role එක: ${userOnly.role}`
-                : currentLang === 'ta'
-                ? `தேர்ந்தெடுக்கப்பட்ட பங்கு (Role) தவறானது! Role: ${userOnly.role}`
-                : `Selected Role is incorrect! Account Role is: ${userOnly.role}`);
+                ? "ගුරු ගිණුම හමු නොවීය! Google Sheet හි Teachers tab එක පරීක්ෂා කරන්න."
+                : "Invalid credentials! Check Teachers tab in Google Sheet.");
         }
         currentUser = {
             id: found.teacherId,
             name: found.name,
-            role: found.role,
-            subject: found.subject,
+            role: found.role || role,
+            subject: found.subject || '',
             designation: found.designation || 'ගුරු',
             assignedClass: found.assignedClass || ''
         };
