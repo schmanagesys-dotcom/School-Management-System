@@ -379,6 +379,10 @@
     <div class="modal-backdrop" id="teacherLoginModal">
         <div class="modal-box">
             <h3 style="color:#4f46e5; margin-bottom:14px;">👨‍🏫 <span data-i18n="teacher_login_title">Teacher Account Login</span></h3>
+            <div class="form-group" id="teacherSheetUrlGroup" style="display:none;">
+                <label>School Apps Script Web App URL (/exec)</label>
+                <input type="text" id="teacherLoginGasUrl" placeholder="https://script.google.com/macros/s/.../exec">
+            </div>
             <div class="form-group">
                 <label data-i18n="username">Teacher ID / Username</label>
                 <input type="text" id="loginUserName" placeholder="T001">
@@ -1302,7 +1306,13 @@
     }
     function openTeacherLoginModal() {
         const m = document.getElementById('teacherLoginModal');
-        if (m) m.style.display = 'flex';
+        if (m) {
+            const urlGrp = document.getElementById('teacherSheetUrlGroup');
+            const urlInp = document.getElementById('teacherLoginGasUrl');
+            if (urlGrp) urlGrp.style.display = GAS_URL ? 'none' : 'block';
+            if (urlInp) urlInp.value = GAS_URL || '';
+            m.style.display = 'flex';
+        }
     }
     function closeTeacherLoginModal() {
         const m = document.getElementById('teacherLoginModal');
@@ -1893,6 +1903,11 @@
         const u = document.getElementById('loginUserName').value.trim();
         const role = document.getElementById('loginRoleSelect').value;
         const p = document.getElementById('loginPassword').value.trim();
+        const tGasInp = (document.getElementById('teacherLoginGasUrl')?.value || '').trim();
+        if (tGasInp && tGasInp.startsWith('http')) {
+            GAS_URL = tGasInp;
+            localStorage.setItem('smart_att_gas_url', GAS_URL);
+        }
         const email = (document.getElementById('loginAdminEmail')?.value || '').trim().toLowerCase();
 
         if (email) {
