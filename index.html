@@ -257,6 +257,7 @@
         }
 
     </style>
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body>
 <div id="toastContainer"></div>
@@ -296,6 +297,10 @@
                 <label data-i18n="username">Username / Teacher ID</label>
                 <input type="text" id="loginUserName" placeholder="Username / ID">
             </div>
+            <div class="form-group" id="adminEmailGroup">
+                <label data-i18n="admin_email_label">Admin Google Email (Auto Sheet Link)</label>
+                <input type="email" id="loginAdminEmail" placeholder="example@gmail.com">
+            </div>
             <div class="form-group">
                 <label data-i18n="role">Role</label>
                 <select id="loginRoleSelect">
@@ -310,6 +315,7 @@
             </div>
             <button class="btn btn-primary btn-full" onclick="login()" data-i18n="login_btn">Login</button>
             <button type="button" id="loginInstallBtn" class="btn btn-success btn-full" style="margin-top:8px; display:none;" onclick="installPWA()">📲 <span data-i18n="install_app">App Icon Install කරන්න</span></button>
+            <button type="button" id="googleSignInBtn" class="btn btn-info btn-full" style="margin-top:8px;" onclick="signInWithGoogleAccount()">🔗 <span data-i18n="google_signin_btn">Google Account එකෙන් Sheet සම්බන්ධ කරන්න</span></button>
 
         </div>
     </div>
@@ -799,7 +805,7 @@
             change_pwd_btn: "මුරපදය වෙනස් කරන්න", change_pwd_title: "🔑 මුරපදය වෙනස් කරන්න",
             current_pwd: "වත්මන් මුරපදය", new_pwd: "නව මුරපදය", confirm_pwd: "නව මුරපදය තහවුරු කරන්න",
             save_pwd_btn: "Save කරන්න", cancel_btn: "අවලංගු කරන්න",
- login_title: "පද්ධතියට පිවිසෙන්න", username: "පරිශීලක නාමය / ගුරු අංකය",
+ login_title: "පද්ධතියට පිවිසෙන්න", admin_email_label: "Admin Google Email (Auto Sheet Link)", google_signin_btn: "Google Account එකෙන් Sheet සම්බන්ධ කරන්න", username: "පරිශීලක නාමය / ගුරු අංකය",
             role: "භූමිකාව", role_principal: "විදුහල්පති / Admin", role_class_teacher: "පන්ති භාර ගුරු", role_subject_teacher: "විෂය භාර ගුරු",
             password: "මුරපදය", login_btn: "ඇතුළු වන්න", tab_dashboard: "Dashboard", tab_attendance: "පැමිණීම",
             tab_skippers: "මගහරින්නන්", tab_reports: "වාර්තා", tab_grades: "ශ්‍රේණි", tab_students: "සිසුන්",
@@ -849,7 +855,7 @@
             change_pwd_btn: "கடவுச்சொல் மாற்று", change_pwd_title: "🔑 கடவுச்சொல் மாற்றவும்",
             current_pwd: "தற்போதைய கடவுச்சொல்", new_pwd: "புதிய கடவுச்சொல்", confirm_pwd: "புதிய கடவுச்சொல்லை உறுதிப்படுத்து",
             save_pwd_btn: "சேமி", cancel_btn: "ரத்து செய்",
- login_title: "கணினியில் உள்நுழையவும்", username: "பயனர்பெயர் / ஆசிரியர் ஐடி",
+ login_title: "கணினியில் உள்நுழையவும்", admin_email_label: "Admin Google Email (Auto Sheet)", google_signin_btn: "Google கணக்கின் மூலம் Sheet இணை", username: "பயனர்பெயர் / ஆசிரியர் ஐடி",
             role: "பங்கு", role_principal: "அதிபர் / Admin", role_class_teacher: "வகுப்பு ஆசிரியர்", role_subject_teacher: "பாட ஆசிரியர்",
             password: "கடவுச்சொல்", login_btn: "உள்நுழை", tab_dashboard: "முகப்பு", tab_attendance: "வருகை",
             tab_skippers: "தவிர்த்தவர்கள்", tab_reports: "அறிக்கைகள்", tab_grades: "தரங்கள்", tab_students: "மாணவர்கள்",
@@ -899,7 +905,7 @@
             change_pwd_btn: "Change Password", change_pwd_title: "🔑 Change Password",
             current_pwd: "Current Password", new_pwd: "New Password", confirm_pwd: "Confirm New Password",
             save_pwd_btn: "Save Password", cancel_btn: "Cancel",
- login_title: "System Login", username: "Username / Teacher ID",
+ login_title: "System Login", admin_email_label: "Admin Google Email (Auto Sheet Link)", google_signin_btn: "Connect Sheet via Google Account", username: "Username / Teacher ID",
             role: "Role", role_principal: "Principal / Admin", role_class_teacher: "Class Teacher", role_subject_teacher: "Subject Teacher",
             password: "Password", login_btn: "Login", tab_dashboard: "Dashboard", tab_attendance: "Mark Attendance",
             tab_skippers: "Skippers Filter", tab_reports: "View Reports", tab_grades: "Grades", tab_students: "Students",
@@ -1216,6 +1222,120 @@
         showToast('✅ Google Sheet සම්බන්ධ කර දත්ත Sync කරන ලදී! දැන් ඕනෑම ගිණුමකින් Login විය හැක.', 'success', 4500);
     }
 
+
+    /* ===== GOOGLE ACCOUNT EMAIL LOGIN & AUTO 'school management system' SHEET BINDING ===== */
+    // Google Cloud Console -> APIs & Services -> Credentials -> OAuth 2.0 Client ID (Web application)
+    const GOOGLE_CLIENT_ID = ""; // Optional: Add your OAuth Client ID here
+    const SHEET_TARGET_NAME = "school management system";
+    let googleAccessToken = "";
+    let tokenClient = null;
+
+    function getEmailProfileKey(email) {
+        return "smart_att_email_cfg_" + String(email || "").trim().toLowerCase();
+    }
+
+    function signInWithGoogleAccount() {
+        const emailInput = (document.getElementById('loginAdminEmail') ? document.getElementById('loginAdminEmail').value : '').trim();
+        if (!GOOGLE_CLIENT_ID) {
+            if (emailInput) {
+                localStorage.setItem('smart_att_last_admin_email', emailInput);
+                const saved = JSON.parse(localStorage.getItem(getEmailProfileKey(emailInput)) || "null");
+                if (saved && saved.gasUrl) {
+                    GAS_URL = saved.gasUrl;
+                    localStorage.setItem('smart_att_gas_url', GAS_URL);
+                    showToast(`✅ ${emailInput} සඳහා සුරැකි Google Sheet URL එක සම්බන්ධ කරන ලදී!`, 'success', 4500);
+                } else {
+                    showToast('OAuth Client ID සකසා නොමැත. Admin ලෙස log වී School & Sheet ටැබ් එකෙන් Sheet URL එක සකසන්න.', 'info', 5000);
+                }
+            } else {
+                showToast('කරුණාකර Admin Google Email එක ඇතුළත් කරන්න (හෝ GOOGLE_CLIENT_ID සකසන්න).', 'warning', 4500);
+            }
+            return;
+        }
+        if (typeof google === 'undefined' || !google.accounts || !google.accounts.oauth2) {
+            return showToast('Google Sign-In library load වී නැත. අන්තර්ජාල සබඳතාව පරීක්ෂා කරන්න.', 'error');
+        }
+        tokenClient = google.accounts.oauth2.initTokenClient({
+            client_id: GOOGLE_CLIENT_ID,
+            scope: 'https://www.googleapis.com/auth/drive.file https://www.googleapis.com/auth/spreadsheets https://www.googleapis.com/auth/userinfo.email',
+            callback: async (tokenResponse) => {
+                if (tokenResponse.error) {
+                    return showToast('Google Sign-In Error: ' + tokenResponse.error, 'error');
+                }
+                googleAccessToken = tokenResponse.access_token;
+                try {
+                    const userRes = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
+                        headers: { Authorization: `Bearer ${googleAccessToken}` }
+                    });
+                    const userInfo = await userRes.json();
+                    const email = userInfo.email || emailInput;
+                    if (document.getElementById('loginAdminEmail')) document.getElementById('loginAdminEmail').value = email;
+                    localStorage.setItem('smart_att_last_admin_email', email);
+                    await initGoogleSheetByEmail(email);
+                } catch (err) {
+                    showToast('Google Account පරීක්ෂාවේදී දෝෂයක්: ' + err.message, 'error');
+                }
+            }
+        });
+        tokenClient.requestAccessToken();
+    }
+
+    async function initGoogleSheetByEmail(email) {
+        const cleanEmail = String(email || "").trim().toLowerCase();
+        if (!cleanEmail) return;
+
+        // 1. Restore saved mapping for this Admin Email if present
+        const saved = JSON.parse(localStorage.getItem(getEmailProfileKey(cleanEmail)) || "null");
+        if (saved && saved.gasUrl) {
+            GAS_URL = saved.gasUrl;
+            localStorage.setItem("smart_att_gas_url", GAS_URL);
+        }
+
+        // 2. If OAuth token exists, find or create "school management system" spreadsheet automatically
+        if (!googleAccessToken) return;
+
+        const q = encodeURIComponent(`name = '${SHEET_TARGET_NAME}' and mimeType = 'application/vnd.google-apps.spreadsheet' and trashed = false`);
+        const searchRes = await fetch(`https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id,name)`, {
+            headers: { Authorization: `Bearer ${googleAccessToken}` }
+        });
+        const searchData = await searchRes.json();
+
+        let spreadsheetId = searchData.files && searchData.files[0] ? searchData.files[0].id : "";
+
+        if (!spreadsheetId) {
+            const createRes = await fetch("https://sheets.googleapis.com/v4/spreadsheets", {
+                method: "POST",
+                headers: {
+                    Authorization: `Bearer ${googleAccessToken}`,
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    properties: { title: SHEET_TARGET_NAME },
+                    sheets: [
+                        { properties: { title: "Grades" } },
+                        { properties: { title: "Teachers" } },
+                        { properties: { title: "Students" } },
+                        { properties: { title: "Attendance" } },
+                        { properties: { title: "TeacherAttendance" } },
+                        { properties: { title: "Leaves" } }
+                    ]
+                })
+            });
+            const created = await createRes.json();
+            spreadsheetId = created.spreadsheetId || "";
+        }
+
+        if (spreadsheetId) {
+            localStorage.setItem(getEmailProfileKey(cleanEmail), JSON.stringify({
+                email: cleanEmail,
+                spreadsheetId,
+                sheetName: SHEET_TARGET_NAME,
+                gasUrl: GAS_URL || ""
+            }));
+            showToast(`✅ '${SHEET_TARGET_NAME}' Google Sheet එක auto සම්බන්ධ විය (${cleanEmail})`, "success", 5000);
+        }
+    }
+
     function checkUrlSheetParam() {
         try {
             const params = new URLSearchParams(window.location.search);
@@ -1232,6 +1352,7 @@
         initPWA();
         changeLanguage(currentLang);
         if (document.getElementById('loginGasUrl')) document.getElementById('loginGasUrl').value = GAS_URL;
+        if (document.getElementById('loginAdminEmail')) document.getElementById('loginAdminEmail').value = localStorage.getItem('smart_att_last_admin_email') || '';
         applySchoolConfigToUI();
         const today = new Date().toISOString().split('T')[0];
         ['attendanceDate', 'skipDate', 'viewAttDate', 'leaveDateInput', 'teacherAttDate', 'dashAbsDate'].forEach(id => {
@@ -1323,6 +1444,13 @@
         if (!url) return alert("Enter Web App URL!");
         GAS_URL = url;
         localStorage.setItem('smart_att_gas_url', url);
+        const lastEmail = (localStorage.getItem('smart_att_last_admin_email') || (document.getElementById('loginAdminEmail') ? document.getElementById('loginAdminEmail').value : '')).trim().toLowerCase();
+        if (lastEmail) {
+            const existing = JSON.parse(localStorage.getItem(getEmailProfileKey(lastEmail)) || "{}");
+            existing.email = lastEmail;
+            existing.gasUrl = url;
+            localStorage.setItem(getEmailProfileKey(lastEmail), JSON.stringify(existing));
+        }
         alert("Google Sheet URL Saved!");
     }
 
