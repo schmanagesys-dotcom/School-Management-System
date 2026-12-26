@@ -685,6 +685,28 @@
                     <button class="btn btn-warning" onclick="backupAllToSheet()" data-i18n="backup_all_btn">☁️ Backup All Data</button>
                 </div>
             </div>
+            <div class="card">
+                <h3>🔗 <span data-i18n="link_gen_title">Shareable School Link Generator (?sheet=...)</span></h3>
+                <div class="info-box" data-i18n="link_gen_info">GitHub සංස්කරණය නොකර, වෙනත් පාසලකට තමන්ගේම Google Sheet URL එක සම්බන්ධ කළ shareable link එකක් මෙතැනින් සාදා Copy කරගන්න.</div>
+                <div class="grid-2">
+                    <div class="form-group">
+                        <label>School Name (Optional)</label>
+                        <input type="text" id="lgSchoolName" placeholder="e.g. Mo/ABC National School">
+                    </div>
+                    <div class="form-group">
+                        <label>School Apps Script Web App URL (/exec)</label>
+                        <input type="text" id="lgGasUrl" placeholder="https://script.google.com/macros/s/.../exec">
+                    </div>
+                </div>
+                <button class="btn btn-primary btn-full" onclick="generateSchoolLink()">⚡ Link එක සාදන්න (Generate School Link)</button>
+                <div id="lgResultBox" style="display:none; margin-top:12px;">
+                    <div class="form-group" style="margin-bottom:8px;">
+                        <label>Shareable Link (මෙය පාසලේ Admin ට පමණක් යවන්න)</label>
+                        <input type="text" id="lgOutputUrl" readonly>
+                    </div>
+                    <button class="btn btn-success btn-sm" onclick="copySchoolLink()">📋 Copy Link</button>
+                </div>
+            </div>
         </div>
     </div>
 
@@ -1180,6 +1202,38 @@
         }
         applySchoolConfigToUI();
         alert("Saved!");
+    }
+
+
+    /* ===== SHAREABLE SCHOOL LINK GENERATOR (?sheet=...) ===== */
+    function generateSchoolLink() {
+        const gasUrl = (document.getElementById('lgGasUrl').value || GAS_URL || '').trim();
+        if (!gasUrl || !gasUrl.startsWith('http')) {
+            return showToast('කරුණාකර වලංගු Apps Script Web App URL (/exec) එකක් ඇතුළත් කරන්න!', 'warning');
+        }
+        const baseUrl = window.location.origin + window.location.pathname;
+        const shareUrl = baseUrl + '?sheet=' + encodeURIComponent(gasUrl);
+        document.getElementById('lgOutputUrl').value = shareUrl;
+        document.getElementById('lgResultBox').style.display = 'block';
+        showToast('✅ Shareable School Link එක සාදන ලදී!', 'success');
+    }
+
+    function copySchoolLink() {
+        const inp = document.getElementById('lgOutputUrl');
+        if (!inp || !inp.value) return;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(inp.value).then(() => {
+                showToast('📋 Link එක Copy කරගන්නා ලදී!', 'success');
+            }).catch(() => {
+                inp.select();
+                document.execCommand('copy');
+                showToast('📋 Link එක Copy කරගන්නා ලදී!', 'success');
+            });
+        } else {
+            inp.select();
+            document.execCommand('copy');
+            showToast('📋 Link එක Copy කරගන්නා ලදී!', 'success');
+        }
     }
 
     function saveGasUrlFromAdmin() { if (!requireRole(['principal'])) return;
