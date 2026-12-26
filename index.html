@@ -1311,12 +1311,12 @@
             const urlInp = document.getElementById('teacherLoginGasUrl');
             if (urlGrp) urlGrp.style.display = GAS_URL ? 'none' : 'block';
             if (urlInp) urlInp.value = GAS_URL || '';
-            m.style.display = 'flex';
+            m.style.setProperty('display', 'flex', 'important');
         }
     }
     function closeTeacherLoginModal() {
         const m = document.getElementById('teacherLoginModal');
-        if (m) m.style.display = 'none';
+        if (m) m.style.setProperty('display', 'none', 'important');
     }
     function switchGoogleAccount() {
         googleAccessToken = '';
@@ -1353,15 +1353,17 @@
         const emailEl = document.getElementById('msAdminEmail');
         const nameEl = document.getElementById('msSheetName');
         const urlInp = document.getElementById('msGasUrlInput');
-        if (emailEl) emailEl.innerText = email || '-';
+        if (emailEl) emailEl.innerText = email || 'Not entered';
         if (nameEl) nameEl.innerText = sheetUrl || SHEET_TARGET_NAME;
         if (urlInp) urlInp.value = GAS_URL || '';
-        modal.style.display = 'flex';
+        modal.style.setProperty('display', 'flex', 'important');
+        modal.style.setProperty('z-index', '100001', 'important');
+        if (urlInp) setTimeout(() => urlInp.focus(), 60);
     }
 
     function closeManualAppsScriptGuide() {
         const modal = document.getElementById('manualScriptModal');
-        if (modal) modal.style.display = 'none';
+        if (modal) modal.style.setProperty('display', 'none', 'important');
     }
 
     function saveManualAppsScriptUrl() {
@@ -1395,64 +1397,62 @@
     }
 
     function signInWithGoogleAccount() {
-        const emailInput = (document.getElementById('loginAdminEmail') ? document.getElementById('loginAdminEmail').value : '').trim().toLowerCase();
-        if (!emailInput || !emailInput.includes('@')) {
-            document.getElementById('loginAdminEmail')?.focus();
-            return showToast('කරුණාකර වලංගු Gmail ලිපිනයක් ඇතුළත් කරන්න.', 'warning');
+        const rawEmail = (document.getElementById('loginAdminEmail') ? document.getElementById('loginAdminEmail').value : '').trim().toLowerCase();
+        const emailInput = rawEmail || (localStorage.getItem('smart_att_last_admin_email') || '').trim().toLowerCase();
+
+        if (emailInput) {
+            localStorage.setItem('smart_att_last_admin_email', emailInput);
+            const saved = JSON.parse(localStorage.getItem(getEmailProfileKey(emailInput)) || "null");
+            if (saved && saved.gasUrl && !GAS_URL) {
+                GAS_URL = saved.gasUrl;
+                localStorage.setItem('smart_att_gas_url', GAS_URL);
+            }
         }
 
-        localStorage.setItem('smart_att_last_admin_email', emailInput);
-        const saved = JSON.parse(localStorage.getItem(getEmailProfileKey(emailInput)) || "null");
-        if (saved && saved.gasUrl) {
-            GAS_URL = saved.gasUrl;
-            localStorage.setItem('smart_att_gas_url', GAS_URL);
-        }
-
-        // Real Google OAuth flow when Client ID is configured -> auto-find/create "School Management System"
-        if (GOOGLE_CLIENT_ID && typeof google !== 'undefined' && google.accounts && google.accounts.oauth2) {
-            tokenClient = google.accounts.oauth2.initTokenClient({
-                client_id: GOOGLE_CLIENT_ID,
-                scope: 'https://www.googleapis.com/auth/drive.file https://www.googleapis.com/auth/spreadsheets https://www.googleapis.com/auth/userinfo.email',
-                hint: emailInput,
-                callback: async (tokenResponse) => {
-                    if (tokenResponse.error) {
-                        return showToast('Google Sign-In Error: ' + tokenResponse.error, 'error');
-                    }
-                    googleAccessToken = tokenResponse.access_token;
-                    try {
-                        const userRes = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
-                            headers: { Authorization: `Bearer ${googleAccessToken}` }
-                        });
-                        const userInfo = await userRes.json();
-                        const email = (userInfo.email || emailInput).trim().toLowerCase();
-                        if (document.getElementById('loginAdminEmail')) document.getElementById('loginAdminEmail').value = email;
-                        localStorage.setItem('smart_att_last_admin_email', email);
-                        const createdInfo = await initGoogleSheetByEmail(email);
-                        const sheetUrl = createdInfo && createdInfo.spreadsheetUrl ? createdInfo.spreadsheetUrl : SHEET_TARGET_NAME;
-                        if (GAS_URL) {
-                            currentUser = { id: 'ADMIN', name: email, role: 'principal', subject: 'Administration', designation: 'විදුහල්පති', assignedClass: '' };
-                            startApp();
-                            await syncAllData(true);
-                        } else {
-                            showManualAppsScriptGuide(email, sheetUrl);
-                        }
-                    } catch (err) {
-                        showToast('Google Account පරීක්ෂාවේදී දෝෂයක්: ' + err.message, 'error');
-                    }
-                }
-            });
-            tokenClient.requestAccessToken({ prompt: 'select_account' });
+        // Without GOOGLE_CLIENT_ID: ALWAYS open the manual Apps Script setup modal immediately on mobile
+        if (!GOOGLE_CLIENT_ID) {
+            showManualAppsScriptGuide(emailInput || 'school@gmail.com', SHEET_TARGET_NAME);
             return;
         }
 
-        // Without OAuth Client ID: open manual Apps Script setup modal for "School Management System"
-        if (GAS_URL) {
-            currentUser = { id: 'ADMIN', name: emailInput, role: 'principal', subject: 'Administration', designation: 'විදුහල්පති', assignedClass: '' };
-            startApp();
-            syncAllData(true);
-        } else {
-            showManualAppsScriptGuide(emailInput, SHEET_TARGET_NAME);
+        if (typeof google === 'undefined' || !google.accounts || !google.accounts.oauth2) {
+            showManualAppsScriptGuide(emailInput || 'school@gmail.com', SHEET_TARGET_NAME);
+            return;
         }
+
+        tokenClient = google.accounts.oauth2.initTokenClient({
+            client_id: GOOGLE_CLIENT_ID,
+            scope: 'https://www.googleapis.com/auth/drive.file https://www.googleapis.com/auth/spreadsheets https://www.googleapis.com/auth/userinfo.email',
+            hint: emailInput || undefined,
+            callback: async (tokenResponse) => {
+                if (tokenResponse.error) {
+                    showManualAppsScriptGuide(emailInput || 'school@gmail.com', SHEET_TARGET_NAME);
+                    return;
+                }
+                googleAccessToken = tokenResponse.access_token;
+                try {
+                    const userRes = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
+                        headers: { Authorization: `Bearer ${googleAccessToken}` }
+                    });
+                    const userInfo = await userRes.json();
+                    const email = (userInfo.email || emailInput || '').trim().toLowerCase();
+                    if (document.getElementById('loginAdminEmail')) document.getElementById('loginAdminEmail').value = email;
+                    localStorage.setItem('smart_att_last_admin_email', email);
+                    const createdInfo = await initGoogleSheetByEmail(email);
+                    const sheetUrl = createdInfo && createdInfo.spreadsheetUrl ? createdInfo.spreadsheetUrl : SHEET_TARGET_NAME;
+                    if (GAS_URL) {
+                        currentUser = { id: 'ADMIN', name: email, role: 'principal', subject: 'Administration', designation: 'විදුහල්පති', assignedClass: '' };
+                        startApp();
+                        await syncAllData(true);
+                    } else {
+                        showManualAppsScriptGuide(email, sheetUrl);
+                    }
+                } catch (err) {
+                    showManualAppsScriptGuide(emailInput || 'school@gmail.com', SHEET_TARGET_NAME);
+                }
+            }
+        });
+        tokenClient.requestAccessToken({ prompt: 'select_account' });
     }
 
     async function initGoogleSheetByEmail(email) {
@@ -2836,18 +2836,20 @@
                 <div>.........................................<br><b>විදුහල්පතිගේ අත්සන හා නිල මුද්‍රාව</b></div>
             </div>
         
-<!-- MANUAL APPS SCRIPT SETUP MODAL (AFTER LOGIN) -->
-<div class="modal-backdrop" id="manualScriptModal">
-    <div class="modal-box" style="max-width:460px;">
+
+
+<!-- MANUAL APPS SCRIPT SETUP MODAL (AUTO SHEET & MOBILE FALLBACK) -->
+<div class="modal-backdrop" id="manualScriptModal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.72); z-index:100001; justify-content:center; align-items:center; padding:14px;">
+    <div class="modal-box" style="max-width:460px; width:100%;">
         <h3 style="color:#4a148c; margin-bottom:10px;">📄 School Management System — Apps Script Setup</h3>
         <div class="info-box" style="margin-bottom:12px;">
             <b>Gmail:</b> <span id="msAdminEmail">-</span><br>
             <b>Sheet:</b> <span id="msSheetName">School Management System</span>
         </div>
         <ol style="font-size:0.86em; line-height:1.55; padding-left:18px; margin-bottom:12px; color:#334155;">
-            <li>Google Drive / Sheets තුළ <b>School Management System</b> sheet එක විවෘත කරන්න (OAuth සක්‍රීය නම් auto හැදී ඇත).</li>
+            <li>Google Drive / Sheets තුළ <b>School Management System</b> sheet එක විවෘත කරන්න.</li>
             <li><b>Extensions → Apps Script</b> වෙත ගොස් <code>code.js</code> paste කර <b>Save</b> කරන්න.</li>
-            <li><b>Deploy → New deployment → Web app</b> (Execute as: Me, Who has access: Anyone) ලෙස deploy කර ලැබෙන <b>/exec URL</b> එක පහත paste කරන්න.</li>
+            <li><b>Deploy → New deployment → Web app</b> (Execute as: Me, Who has access: Anyone) ලෙස deploy කර <b>/exec URL</b> එක පහත paste කරන්න.</li>
         </ol>
         <div class="form-group">
             <label>Apps Script Web App URL (/exec)</label>
