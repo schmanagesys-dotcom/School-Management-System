@@ -974,6 +974,23 @@
     };
 
     let lastLocalSaveTime = 0;
+
+    function normDate(d) {
+        if (!d) return '';
+        const s = String(d).trim();
+        // If ISO string like 2026-12-26T00:00:00.000Z, take YYYY-MM-DD
+        if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
+        // Fallback try Date parse
+        const dt = new Date(s);
+        if (!isNaN(dt.getTime())) {
+            const y = dt.getFullYear();
+            const m = String(dt.getMonth() + 1).padStart(2, '0');
+            const day = String(dt.getDate()).padStart(2, '0');
+            return `${y}-${m}-${day}`;
+        }
+        return s;
+    }
+
     function saveLocalDB() {
         lastLocalSaveTime = Date.now();
         try {
@@ -1460,7 +1477,7 @@
             if (!silent) showToast("Configure Google Sheet URL in Settings.", 'warning');
             return;
         }
-        if (silent && (Date.now() - lastLocalSaveTime < 10000)) {
+        if (silent && (Date.now() - lastLocalSaveTime < 20000)) {
             return; // Avoid overwriting a just-saved local change before Sheet catches up
         }
         const res = await apiCall('getAll', {}, silent);
@@ -1469,8 +1486,8 @@
                 grades: Array.isArray(res.data.grades) && res.data.grades.length ? res.data.grades.map(x => x.grade || x) : (DB.grades || []),
                 teachers: Array.isArray(res.data.teachers) ? (res.data.teachers.length ? res.data.teachers : (DB.teachers || [])) : (DB.teachers || []),
                 students: Array.isArray(res.data.students) ? (res.data.students.length ? res.data.students : (DB.students || [])) : (DB.students || []),
-                attendance: Array.isArray(res.data.attendance) ? (res.data.attendance.length ? res.data.attendance : (DB.attendance || [])) : (DB.attendance || []),
-                teacherAttendance: Array.isArray(res.data.teacherAttendance) ? res.data.teacherAttendance : (DB.teacherAttendance || []),
+                attendance: Array.isArray(res.data.attendance) && res.data.attendance.length ? res.data.attendance.map(r => ({...r, date: normDate(r.date)})) : (DB.attendance || []),
+                teacherAttendance: Array.isArray(res.data.teacherAttendance) && res.data.teacherAttendance.length ? res.data.teacherAttendance.map(r => ({...r, date: normDate(r.date)})) : (DB.teacherAttendance || []),
                 leaves: Array.isArray(res.data.leaves) ? (res.data.leaves.length ? res.data.leaves : (DB.leaves || [])) : (DB.leaves || [])
             };
             saveLocalDB();
@@ -1679,10 +1696,10 @@
 
     function getLatestDailyStatusMap(date, grade) {
         const map = {};
-        const dNorm = String(date || '').trim();
+        const dNorm = normDate(date);
         const gNorm = String(grade || '').trim().toLowerCase();
         (DB.attendance || []).forEach(a => {
-            const ad = String(a.date || '').trim();
+            const ad = normDate(a.date);
             const ag = String(a.grade || '').trim().toLowerCase();
             const isDaily = (a.subject === 'Daily School Attendance' || a.period === 'Daily Attendance');
             if (ad === dNorm && ag === gNorm && isDaily) {
@@ -2143,7 +2160,10 @@
         saveLocalDB();
         renderDashboard();
         if (GAS_URL) {
-            await apiCall('saveAttendance', { records }, true);
+            const saveRes = await apiCall('saveAttendance', { records }, false);
+            if (!saveRes || saveRes.status !== 'success') {
+                showToast('⚠️ Google Sheet එකට save කිරීමේදී ගැටලුවක්! URL / Deploy පරීක්ෂා කරන්න.', 'error', 5000);
+            }
             setTimeout(() => syncAllData(true), 800);
         }
         alert("Attendance Saved!");
@@ -2216,7 +2236,16 @@
         const isSubjectPeriod = (subject !== 'Daily School Attendance' && period !== 'Daily Attendance');
         const dailyMap = getLatestDailyStatusMap(date, grade);
 
-        const rows = DB.attendance.filter(a => a.date === date && a.grade === grade && a.subject === subject && String(a.period) === String(period));
+        const dNorm = normDate(date);
+        const gNorm = String(grade || '').trim().toLowerCase();
+        const sNorm = String(subject || '').trim().toLowerCase();
+        const pNorm = String(period || '').trim().toLowerCase();
+        const rows = (DB.attendance || []).filter(a =>
+            normDate(a.date) === dNorm &&
+            String(a.grade || '').trim().toLowerCase() === gNorm &&
+            String(a.subject || '').trim().toLowerCase() === sNorm &&
+            String(a.period || '').trim().toLowerCase() === pNorm
+        );
         const tbody = document.getElementById('viewAttendanceBody');
         tbody.innerHTML = rows.length ? '' : '<tr><td colspan="4" style="text-align:center;">No records found.</td></tr>';
         rows.forEach(r => {
