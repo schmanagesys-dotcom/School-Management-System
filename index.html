@@ -303,7 +303,7 @@
             </div>
             <div class="form-group">
                 <label data-i18n="role">Role</label>
-                <select id="loginRoleSelect">
+                <select id="loginRoleSelect" onchange="updateLoginRoleVisibility()">
                     <option value="principal" data-i18n="role_principal">Principal / Admin</option>
                     <option value="class_teacher" data-i18n="role_class_teacher">Class Teacher</option>
                     <option value="subject_teacher" data-i18n="role_subject_teacher">Subject Teacher</option>
@@ -315,7 +315,7 @@
             </div>
             <button class="btn btn-primary btn-full" onclick="login()" data-i18n="login_btn">Login</button>
             <button type="button" id="loginInstallBtn" class="btn btn-success btn-full" style="margin-top:8px; display:none;" onclick="installPWA()">📲 <span data-i18n="install_app">App Icon Install කරන්න</span></button>
-            <button type="button" id="googleSignInBtn" class="btn btn-info btn-full" style="margin-top:8px;" onclick="signInWithGoogleAccount()">🔗 <span data-i18n="google_signin_btn">Google Account එකෙන් Sheet සම්බන්ධ කරන්න</span></button>
+            <button type="button" id="googleSignInBtn" class="btn btn-info btn-full" style="margin-top:8px;" onclick="signInWithGoogleAccount()">G <span data-i18n="google_signin_btn">Sign in with Google</span></button>
 
         </div>
     </div>
@@ -784,7 +784,7 @@
             change_pwd_btn: "මුරපදය වෙනස් කරන්න", change_pwd_title: "🔑 මුරපදය වෙනස් කරන්න",
             current_pwd: "වත්මන් මුරපදය", new_pwd: "නව මුරපදය", confirm_pwd: "නව මුරපදය තහවුරු කරන්න",
             save_pwd_btn: "Save කරන්න", cancel_btn: "අවලංගු කරන්න",
- login_title: "පද්ධතියට පිවිසෙන්න", admin_email_label: "Admin Google Email (Auto Sheet Link)", google_signin_btn: "Google Account එකෙන් Sheet සම්බන්ධ කරන්න", username: "පරිශීලක නාමය / ගුරු අංකය",
+ login_title: "පද්ධතියට පිවිසෙන්න", admin_email_label: "Admin Google Email (Auto Sheet Link)", google_signin_btn: "Sign in with Google", username: "පරිශීලක නාමය / ගුරු අංකය",
             role: "භූමිකාව", role_principal: "විදුහල්පති / Admin", role_class_teacher: "පන්ති භාර ගුරු", role_subject_teacher: "විෂය භාර ගුරු",
             password: "මුරපදය", login_btn: "ඇතුළු වන්න", tab_dashboard: "Dashboard", tab_attendance: "පැමිණීම",
             tab_skippers: "මගහරින්නන්", tab_reports: "වාර්තා", tab_grades: "ශ්‍රේණි", tab_students: "සිසුන්",
@@ -834,7 +834,7 @@
             change_pwd_btn: "கடவுச்சொல் மாற்று", change_pwd_title: "🔑 கடவுச்சொல் மாற்றவும்",
             current_pwd: "தற்போதைய கடவுச்சொல்", new_pwd: "புதிய கடவுச்சொல்", confirm_pwd: "புதிய கடவுச்சொல்லை உறுதிப்படுத்து",
             save_pwd_btn: "சேமி", cancel_btn: "ரத்து செய்",
- login_title: "கணினியில் உள்நுழையவும்", admin_email_label: "Admin Google Email (Auto Sheet)", google_signin_btn: "Google கணக்கின் மூலம் Sheet இணை", username: "பயனர்பெயர் / ஆசிரியர் ஐடி",
+ login_title: "கணினியில் உள்நுழையவும்", admin_email_label: "Admin Google Email (Auto Sheet)", google_signin_btn: "Sign in with Google", username: "பயனர்பெயர் / ஆசிரியர் ஐடி",
             role: "பங்கு", role_principal: "அதிபர் / Admin", role_class_teacher: "வகுப்பு ஆசிரியர்", role_subject_teacher: "பாட ஆசிரியர்",
             password: "கடவுச்சொல்", login_btn: "உள்நுழை", tab_dashboard: "முகப்பு", tab_attendance: "வருகை",
             tab_skippers: "தவிர்த்தவர்கள்", tab_reports: "அறிக்கைகள்", tab_grades: "தரங்கள்", tab_students: "மாணவர்கள்",
@@ -884,7 +884,7 @@
             change_pwd_btn: "Change Password", change_pwd_title: "🔑 Change Password",
             current_pwd: "Current Password", new_pwd: "New Password", confirm_pwd: "Confirm New Password",
             save_pwd_btn: "Save Password", cancel_btn: "Cancel",
- login_title: "System Login", admin_email_label: "Admin Google Email (Auto Sheet Link)", google_signin_btn: "Connect Sheet via Google Account", username: "Username / Teacher ID",
+ login_title: "System Login", admin_email_label: "Admin Google Email (Auto Sheet Link)", google_signin_btn: "Sign in with Google", username: "Username / Teacher ID",
             role: "Role", role_principal: "Principal / Admin", role_class_teacher: "Class Teacher", role_subject_teacher: "Subject Teacher",
             password: "Password", login_btn: "Login", tab_dashboard: "Dashboard", tab_attendance: "Mark Attendance",
             tab_skippers: "Skippers Filter", tab_reports: "View Reports", tab_grades: "Grades", tab_students: "Students",
@@ -1214,23 +1214,38 @@
     }
 
     function signInWithGoogleAccount() {
-        const emailInput = (document.getElementById('loginAdminEmail') ? document.getElementById('loginAdminEmail').value : '').trim();
+        const role = document.getElementById('loginRoleSelect')?.value || 'principal';
+        if (role !== 'principal') {
+            return showToast('Sign in with Google පහසුකම Admin (Principal) සඳහා පමණි.', 'warning');
+        }
+        const emailInput = (document.getElementById('loginAdminEmail') ? document.getElementById('loginAdminEmail').value : '').trim().toLowerCase();
+
+        // If OAuth Client ID is NOT configured, log in directly with the provided Google Email
         if (!GOOGLE_CLIENT_ID) {
-            if (emailInput) {
-                localStorage.setItem('smart_att_last_admin_email', emailInput);
-                const saved = JSON.parse(localStorage.getItem(getEmailProfileKey(emailInput)) || "null");
-                if (saved && saved.gasUrl) {
-                    GAS_URL = saved.gasUrl;
-                    localStorage.setItem('smart_att_gas_url', GAS_URL);
-                    showToast(`✅ ${emailInput} සඳහා සුරැකි Google Sheet URL එක සම්බන්ධ කරන ලදී!`, 'success', 4500);
-                } else {
-                    showToast('OAuth Client ID සකසා නොමැත. Admin ලෙස log වී School & Sheet ටැබ් එකෙන් Sheet URL එක සකසන්න.', 'info', 5000);
-                }
-            } else {
-                showToast('කරුණාකර Admin Google Email එක ඇතුළත් කරන්න (හෝ GOOGLE_CLIENT_ID සකසන්න).', 'warning', 4500);
+            if (!emailInput) {
+                document.getElementById('loginAdminEmail')?.focus();
+                return showToast('කරුණාකර ඔබේ Google Email එක ඇතුළත් කර Login වන්න.', 'warning');
             }
+            localStorage.setItem('smart_att_last_admin_email', emailInput);
+            const saved = JSON.parse(localStorage.getItem(getEmailProfileKey(emailInput)) || "null");
+            if (saved && saved.gasUrl) {
+                GAS_URL = saved.gasUrl;
+                localStorage.setItem('smart_att_gas_url', GAS_URL);
+            }
+            currentUser = {
+                id: 'ADMIN',
+                name: emailInput,
+                role: 'principal',
+                subject: 'Administration',
+                designation: 'විදුහල්පති',
+                assignedClass: ''
+            };
+            startApp();
+            showToast(`✅ ${emailInput} ලෙස සාර්ථකව පිවිසුණි!`, 'success', 3500);
             return;
         }
+
+        // If OAuth Client ID IS configured, use Google Identity Services OAuth popup
         if (typeof google === 'undefined' || !google.accounts || !google.accounts.oauth2) {
             return showToast('Google Sign-In library load වී නැත. අන්තර්ජාල සබඳතාව පරීක්ෂා කරන්න.', 'error');
         }
@@ -1247,10 +1262,19 @@
                         headers: { Authorization: `Bearer ${googleAccessToken}` }
                     });
                     const userInfo = await userRes.json();
-                    const email = userInfo.email || emailInput;
+                    const email = (userInfo.email || emailInput || '').trim().toLowerCase();
                     if (document.getElementById('loginAdminEmail')) document.getElementById('loginAdminEmail').value = email;
                     localStorage.setItem('smart_att_last_admin_email', email);
                     await initGoogleSheetByEmail(email);
+                    currentUser = {
+                        id: 'ADMIN',
+                        name: email || 'Principal / Admin',
+                        role: 'principal',
+                        subject: 'Administration',
+                        designation: 'විදුහල්පති',
+                        assignedClass: ''
+                    };
+                    startApp();
                 } catch (err) {
                     showToast('Google Account පරීක්ෂාවේදී දෝෂයක්: ' + err.message, 'error');
                 }
@@ -1333,6 +1357,7 @@
         if (document.getElementById('loginGasUrl')) document.getElementById('loginGasUrl').value = GAS_URL;
         if (document.getElementById('loginAdminEmail')) document.getElementById('loginAdminEmail').value = localStorage.getItem('smart_att_last_admin_email') || '';
         applySchoolConfigToUI();
+        updateLoginRoleVisibility();
         const today = new Date().toISOString().split('T')[0];
         ['attendanceDate', 'skipDate', 'viewAttDate', 'leaveDateInput', 'teacherAttDate', 'dashAbsDate'].forEach(id => {
             if(document.getElementById(id)) document.getElementById(id).value = today;
@@ -1687,6 +1712,16 @@
         }
     }
 
+
+    function updateLoginRoleVisibility() {
+        const role = document.getElementById('loginRoleSelect')?.value || 'principal';
+        const isAdmin = (role === 'principal');
+        const emailGroup = document.getElementById('adminEmailGroup');
+        const gBtn = document.getElementById('googleSignInBtn');
+        if (emailGroup) emailGroup.style.display = isAdmin ? 'block' : 'none';
+        if (gBtn) gBtn.style.display = isAdmin ? 'block' : 'none';
+    }
+
     async function login() {
         const u = document.getElementById('loginUserName').value.trim();
         const role = document.getElementById('loginRoleSelect').value;
@@ -1705,7 +1740,12 @@
         if (!u || !p) return alert("Enter Username & Password");
 
         if (u === 'admin' && p === getAdminPassword() && role === 'principal') {
-            currentUser = { id: 'ADMIN', name: 'Principal / Admin', role: 'principal', subject: 'Administration', designation: 'විදුහල්පති', assignedClass: '' };
+            if (!email && !localStorage.getItem('smart_att_last_admin_email')) {
+                document.getElementById('loginAdminEmail')?.focus();
+                return showToast('කරුණාකර පළමුව Admin Google Email එක ඇතුළත් කර Sign in with Google ඔබන්න.', 'warning');
+            }
+            const adminEmail = email || localStorage.getItem('smart_att_last_admin_email') || 'Principal / Admin';
+            currentUser = { id: 'ADMIN', name: adminEmail, role: 'principal', subject: 'Administration', designation: 'විදුහල්පති', assignedClass: '' };
             if (GAS_URL) await syncAllData(true);
             startApp();
             return;
